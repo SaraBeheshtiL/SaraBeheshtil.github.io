@@ -1,7 +1,9 @@
 class Agent {
   constructor() {
-    this.x = random(width);
-    this.y = random(height);
+    let anglee = random(360);
+    let radius = 10 * sqrt(random(1));
+    this.x = width / 2 + radius * cos(anglee);
+    this.y = height / 2 + radius * sin(anglee);
     this.r = 0.5;
 
     this.heading = random(360); // this is the degree or the direction of the agent movement
@@ -29,18 +31,18 @@ class Agent {
     this.getSensorPos(this.lSensorPos, this.heading - this.sensorAngle);
     this.getSensorPos(this.fSensorPos, this.heading);
 
-    this.rSensorPos.x = //position of the right sensor
-      this.x + this.sensorMag * cos(this.heading + this.sensorAngle);
-    this.rSensorPos.y =
-      this.y + this.sensorMag * sin(this.heading + this.sensorAngle);
+    // this.rSensorPos.x = //position of the right sensor
+    //   this.x + this.sensorMag * cos(this.heading + this.sensorAngle);
+    // this.rSensorPos.y =
+    //   this.y + this.sensorMag * sin(this.heading + this.sensorAngle);
 
-    this.lSensorPos.x = // position of the left sensor
-      this.x + this.sensorMag * cos(this.heading - this.sensorAngle);
-    this.lSensorPos.y =
-      this.y + this.sensorMag * sin(this.heading - this.sensorAngle);
+    // this.lSensorPos.x = // position of the left sensor
+    //   this.x + this.sensorMag * cos(this.heading - this.sensorAngle);
+    // this.lSensorPos.y =
+    //   this.y + this.sensorMag * sin(this.heading - this.sensorAngle);
 
-    this.fSensorPos.x = this.x + this.sensorMag * cos(this.heading); // position of rhe front sensor
-    this.fSensorPos.y = this.y + this.sensorMag * sin(this.heading);
+    // this.fSensorPos.x = this.x + this.sensorMag * cos(this.heading); // position of rhe front sensor
+    // this.fSensorPos.y = this.y + this.sensorMag * sin(this.heading);
 
     let index, r, l, f; // defining these three variables to help identify the pixels which the sensors are located on canvas
     index = // the pixel in which the righet sensor is located
@@ -77,7 +79,7 @@ class Agent {
 
   display() {
     noStroke();
-    fill(255, 255, 0);
+    fill(232, 197, 27);
     circle(this.x, this.y, this.r * 2);
   }
 

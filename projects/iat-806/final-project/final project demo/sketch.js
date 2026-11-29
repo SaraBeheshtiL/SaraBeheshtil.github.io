@@ -1,5 +1,5 @@
 let agents = [];
-let num = 4000;
+let num = 50000;
 let density;
 
 function setup() {
