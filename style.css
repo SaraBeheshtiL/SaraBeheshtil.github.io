@@ -4,10 +4,10 @@
    =========================================================== */
 
 :root {
-  --ink: #010102; /* main text color */
+  --ink: #ffffff; /* main text color */
   --muted: #6b6b76; /* quieter text */
   --accent: #2f4fd8; /* links and highlights */
-  --paper: #fdfdfb; /* page background */
+  --paper: #180025; /* page background */
   --line: #e4e4e0; /* borders */
 }
 
@@ -32,6 +32,10 @@
   object-fit: cover;
   border-radius: 8px;
   flex-shrink: 0;
+
+  filter: grayscale(1) invert(1) brightness(1.5) sepia(1) saturate(3)
+    hue-rotate(215deg);
+  mix-blend-mode: screen;
 }
 
 .bio {
@@ -179,14 +183,22 @@ canvas {
 
 /* --- footer -------------------------------------------------- */
 
+/* --- footer -------------------------------------------------- */
+
 footer {
   margin-top: 500px;
   background-image: url("Background.png");
   background-size: 50% auto;
   background-position: bottom center;
-  background-repeat: 1;
+  background-repeat: repeat-x;
+
   width: 100%;
   height: 120px;
   flex-shrink: 0;
   border: none;
+
+  filter: grayscale(1) invert(1) brightness(1) sepia(1) saturate(3)
+    hue-rotate(215deg);
+  opacity: 0.5;
+  mix-blend-mode: screen;
 }
