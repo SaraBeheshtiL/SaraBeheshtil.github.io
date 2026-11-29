@@ -22,8 +22,12 @@ class Agent {
   update() {
     this.velx = cos(this.heading);
     this.vely = sin(this.heading);
-    this.x = this.x + this.velx; // movement
-    this.y = this.y + this.vely; // movement
+    this.x = (this.x + this.velx + width) % width; // movement in x direction // adding % makes the agent get back when it reaches the horizontal wall
+    this.y = (this.y + this.vely + height) % height; // movement in y direction // same in vertical walls
+
+    this.getSensorPos(this.rSensorPos, this.heading + this.sensorAngle);
+    this.getSensorPos(this.lSensorPos, this.heading - this.sensorAngle);
+    this.getSensorPos(this.fSensorPos, this.heading);
 
     this.rSensorPos.x = //position of the right sensor
       this.x + this.sensorMag * cos(this.heading + this.sensorAngle);
@@ -73,17 +77,12 @@ class Agent {
 
   display() {
     noStroke();
-    fill(255);
+    fill(255, 255, 0);
     circle(this.x, this.y, this.r * 2);
-    // line(
-    //   this.x,
-    //   this.y,
-    //   this.x + this.r * 3 * this.velx,
-    //   this.y + this.r * 3 * this.vely,
-    // ); // this draws a line which shows the movementdirection of the agent
-    // fill(255, 0, 0);
-    // circle(this.rSensorPos.x, this.rSensorPos.y, this.r * 2);
-    // circle(this.lSensorPos.x, this.lSensorPos.y, this.r * 2);
-    // circle(this.fSensorPos.x, this.fSensorPos.y, this.r * 2);
+  }
+
+  getSensorPos(sensor, angle) {
+    sensor.x = (this.x + this.sensorMag * cos(angle) + width) % width;
+    sensor.y = (this.y + this.sensorMag * sin(angle) + height) % height;
   }
 }
