@@ -17,7 +17,7 @@ class Agent {
     this.lSensorPos = createVector(0, 0); // left sensor
     this.fSensorPos = createVector(0, 0); // front sensor
 
-    this.sensorAngle = 45; // this gives the sensor angle // if it is the front, left or right sensor
+    this.sensorAngle = 30; // this gives the sensor angle // if it is the front, left or right sensor
     this.sensorMag = 10; // this gives the sensor magnitude (the distance which can be sensed by the agnet)
   }
 
