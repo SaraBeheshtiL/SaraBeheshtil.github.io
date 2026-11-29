@@ -10,6 +10,7 @@ function setup() {
   for (let i = 0; i < num; i = i + 1) {
     agents[i] = new Agent();
   }
+  frameRate(20);
 }
 function draw() {
   background(0, 5);
