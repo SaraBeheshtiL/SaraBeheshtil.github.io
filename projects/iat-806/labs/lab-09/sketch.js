@@ -12,7 +12,7 @@ let cameraHeight = 480;
 
 async function setup() {
   let canvas = createCanvas(960, 480);
-  canvas.parent("canvas-container");
+  canvas.parent("sketch-holder");
 
   // Load the ML5 body detection model
   bodyPose = await ml5.bodyPose("MoveNet");

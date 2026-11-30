@@ -1,51 +1,41 @@
-body {
-  margin: 0;
-  padding: 30px;
-  background: #191919;
-  color: #f0e0c5;
-  font-family: Arial, sans-serif;
-  text-align: center;
-}
-
-h1 {
-  font-size: 36px;
-  font-weight: normal;
-  letter-spacing: 2px;
-}
-
-p {
-  color: #bcbcbc;
-  font-size: 15px;
-}
-
-#canvas-container {
+#sketch-holder {
   display: flex;
   justify-content: center;
   margin-top: 25px;
 }
 
-canvas {
+#sketch-holder canvas {
   border-radius: 12px;
   max-width: 100%;
   height: auto !important;
 }
 
-button {
-  margin-top: 25px;
+#key {
+  padding: 12px 20px;
+  width: 280px;
+  max-width: 100%;
+  box-sizing: border-box;
+  border: 1px solid #aaa;
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+#ai-button {
+  margin-top: 15px;
   padding: 12px 24px;
   border: none;
-  border-radius: 25px;
+  border-radius: 8px;
   background: #e8bf94;
   color: #322418;
   font-size: 15px;
   cursor: pointer;
 }
 
-button:hover {
-  background: #ffffff;
+#ai-button:hover {
+  background: #d7ab7e;
 }
 
 #status {
   font-size: 14px;
-  color: #e8bf94;
+  margin-top: 15px;
 }

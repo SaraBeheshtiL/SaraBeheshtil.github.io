@@ -1,4 +1,3 @@
-
 <!doctype html>
 
 <html lang="en">
@@ -8,7 +7,11 @@
 
     <title>Lab 09 — Sara Beheshti</title>
 
+    <!-- Main website stylesheet -->
     <link rel="stylesheet" href="../../../../style.css" />
+
+    <!-- Lab 09 stylesheet -->
+    <link rel="stylesheet" href="style.css" />
   </head>
 
   <body>
@@ -22,15 +25,14 @@
     </header>
 
     <main>
-      <a class="back" href="../../labs/index.html">← Back to Projects</a>
+      <a class="back" href="../../labs/index.html"> ← Back to Projects </a>
 
       <h1>Lab 09</h1>
 
-      <p class="tagline"> Monkey Sees, Monkey Decides</p>
-       <p>Move your body and see how the monkey responds.</p>
+      <p class="tagline">Monkey Sees, Monkey Decides</p>
 
-    
-      
+      <p>Move your body and see how the monkey responds.</p>
+
       <p>
         View the code on
         <a
@@ -41,6 +43,21 @@
         </a>
       </p>
 
+      <!-- OpenRouter API key -->
+      <input
+        id="key"
+        type="password"
+        placeholder="Enter your OpenRouter API key"
+        autocomplete="off"
+      />
+
+      <!-- Enable the monkey's AI personality -->
+      <button id="ai-button">Enable AI personality</button>
+
+      <!-- Display the monkey's decisions -->
+      <p id="status">Waiting for your movement...</p>
+
+      <!-- p5.js canvas -->
       <div id="sketch-holder"></div>
     </main>
 
@@ -48,14 +65,14 @@
       <p>Sara Beheshti</p>
     </footer>
 
+    <!-- Libraries -->
     <script src="https://cdn.jsdelivr.net/npm/p5@2/lib/p5.min.js"></script>
     <script src="https://unpkg.com/ml5@1/dist/ml5.js"></script>
-  </head>
-  <body>
-<script src="openrouter.js"></script>
-  <script src="monkeybrain.js"></script>
+
+    <!-- Lab 09 JavaScript files -->
+    <script src="openrouter.js"></script>
+    <script src="monkeybrain.js"></script>
     <script src="monkey.js"></script>
-  <script src="sketch.js"></script>
+    <script src="sketch.js"></script>
   </body>
 </html>
-
