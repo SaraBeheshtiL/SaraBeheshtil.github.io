@@ -1,203 +1,150 @@
+/// the monkey ///
 class Monkey {
   constructor(x, y) {
     this.x = x;
     this.y = y;
-
     this.fur = color(133, 83, 51);
     this.skin = color(232, 191, 148);
-
-    // Angles for upper and lower limbs
-    this.angles = {
-      leftArm: [1.2, 1.5],
-      rightArm: [1.9, 1.6],
-      leftLeg: [1.3, 1.5],
-      rightLeg: [1.8, 1.6],
-    };
+    this.mood = "gentle";
+    this.leftHandX = x - 60;
+    this.rightHandX = x + 60;
   }
 
-  update(pose, reaction) {
-    // Refuse to copy the human
-    if (reaction === "refuse") {
-      return;
+  setMood(mood) {
+    this.mood = mood;
+  }
+
+  update(keyboard, playing) {
+    if (playing) {
+      this.leftHandX = lerp(this.leftHandX, keyboard.getLeftHandX(), 0.2);
+      this.rightHandX = lerp(this.rightHandX, keyboard.getRightHandX(), 0.2);
     }
-
-    // Update each limb using human keypoints
-    this.trackLimb(
-      pose,
-      "left_shoulder",
-      "left_elbow",
-      "left_wrist",
-      "leftArm",
-      reaction,
-    );
-
-    this.trackLimb(
-      pose,
-      "right_shoulder",
-      "right_elbow",
-      "right_wrist",
-      "rightArm",
-      reaction,
-    );
-
-    this.trackLimb(
-      pose,
-      "left_hip",
-      "left_knee",
-      "left_ankle",
-      "leftLeg",
-      reaction,
-    );
-
-    this.trackLimb(
-      pose,
-      "right_hip",
-      "right_knee",
-      "right_ankle",
-      "rightLeg",
-      reaction,
-    );
   }
 
-  trackLimb(pose, joint1, joint2, joint3, limb, reaction) {
-    let a = getPoint(pose, joint1);
-    let b = getPoint(pose, joint2);
-    let c = getPoint(pose, joint3);
-
-    if (!a || !b || !c) return;
-
-    if (a.confidence < 0.3 || b.confidence < 0.3 || c.confidence < 0.3) {
-      return;
-    }
-
-    // Calculate the angles between joints.
-    // Reverse x to match the mirrored webcam.
-    let angle1 = atan2(b.y - a.y, a.x - b.x);
-    let angle2 = atan2(c.y - b.y, b.x - c.x);
-
-    if (reaction === "exaggerate") {
-      angle1 += sin(frameCount * 0.08) * 0.5;
-      angle2 += sin(frameCount * 0.1) * 0.7;
-    }
-
-    // Smooth the movement
-    this.angles[limb][0] = this.smoothAngle(this.angles[limb][0], angle1);
-
-    this.angles[limb][1] = this.smoothAngle(this.angles[limb][1], angle2);
-  }
-
-  smoothAngle(current, target) {
-    let difference = atan2(sin(target - current), cos(target - current));
-
-    return current + difference * 0.15;
-  }
-
-  drawLimb(x, y, angles, length1, length2) {
-    // Calculate the middle joint
-    let middleX = x + cos(angles[0]) * length1;
-    let middleY = y + sin(angles[0]) * length1;
-
-    // Calculate the end of the limb
-    let endX = middleX + cos(angles[1]) * length2;
-    let endY = middleY + sin(angles[1]) * length2;
-
-    stroke(this.fur);
-    strokeWeight(20);
-    strokeCap(ROUND);
-
-    line(x, y, middleX, middleY);
-    line(middleX, middleY, endX, endY);
-
-    // Hand or foot
-    noStroke();
-    fill(this.skin);
-    ellipse(endX, endY, 25, 28);
-  }
-
-  display(reaction) {
+  displayBody(playing) {
     push();
     translate(this.x, this.y);
 
-    // Dancing movement
-    if (reaction === "dance") {
-      rotate(sin(frameCount * 0.08) * 0.2);
-      translate(0, sin(frameCount * 0.15) * 10);
-    }
-
-    // Tail
+    // Curving tail behind the body.
     noFill();
     stroke(this.fur);
-    strokeWeight(10);
+    strokeWeight(12);
+    strokeCap(ROUND);
+    bezier(30, 100, 140, 160, 150, 30, 105, 40 + sin(frameCount * 0.04) * 15);
 
-    bezier(25, 85, 140, 150, 140, 0, 105, 35 + sin(frameCount * 0.05) * 15);
-
-    // Legs
-    this.drawLimb(22, 85, this.angles.leftLeg, 45, 45);
-
-    this.drawLimb(-22, 85, this.angles.rightLeg, 45, 45);
-
-    // Arms
-    this.drawLimb(32, 0, this.angles.leftArm, 55, 60);
-
-    this.drawLimb(-32, 0, this.angles.rightArm, 55, 60);
-
-    // Body
+    // Body and belly.
     noStroke();
     fill(this.fur);
-    ellipse(0, 40, 85, 115);
-
+    ellipse(0, 65, 115, 150);
     fill(this.skin);
-    ellipse(0, 45, 55, 75);
+    ellipse(0, 70, 75, 95);
 
-    // Ears
+    // Sway the head gently while music plays.
+    push();
+    if (playing) rotate(sin(frameCount * 0.035) * 0.06);
+    this.displayFace(playing);
+    pop();
+    pop();
+  }
+
+  displayFace(playing) {
+    noStroke();
+    // Ears and head.
     fill(this.fur);
-    circle(-43, -48, 38);
-    circle(43, -48, 38);
-
+    circle(-51, -40, 45);
+    circle(51, -40, 45);
     fill(this.skin);
-    circle(-43, -48, 23);
-    circle(43, -48, 23);
-
-    // Head
+    circle(-51, -40, 28);
+    circle(51, -40, 28);
     fill(this.fur);
-    ellipse(0, -48, 100, 100);
-
-    // Face
+    ellipse(0, -40, 120, 115);
     fill(this.skin);
-    ellipse(-19, -52, 48, 65);
-    ellipse(19, -52, 48, 65);
-    ellipse(0, -30, 75, 50);
+    ellipse(-22, -45, 57, 75);
+    ellipse(22, -45, 57, 75);
+    ellipse(0, -15, 90, 60);
 
-    // Eyes
-    fill(35, 25, 20);
-
-    let eyeHeight = 18;
-
-    // Blink occasionally
-    if (frameCount % 180 < 7) {
-      eyeHeight = 2;
+    // Eyes blink or close gently while playing soft music.
+    let blinking = frameCount % 180 < 8;
+    if (blinking || (playing && this.mood === "gentle")) {
+      noFill();
+      stroke(45, 30, 20);
+      strokeWeight(3);
+      arc(-22, -44, 18, 12, 0, PI);
+      arc(22, -44, 18, 12, 0, PI);
+    } else {
+      noStroke();
+      fill(45, 30, 20);
+      ellipse(-22, -45, 12, 20);
+      ellipse(22, -45, 12, 20);
     }
 
-    ellipse(-18, -56, 10, eyeHeight);
-    ellipse(18, -56, 10, eyeHeight);
-
-    // Nose
-    ellipse(-5, -35, 5, 4);
-    ellipse(5, -35, 5, 4);
-
-    // Mouth changes with AI reaction
+    // Nose and expressive mouth.
+    noStroke();
+    fill(65, 40, 25);
+    ellipse(-6, -23, 6, 4);
+    ellipse(6, -23, 6, 4);
     noFill();
     stroke(65, 40, 25);
     strokeWeight(3);
-
-    if (reaction === "refuse") {
-      arc(0, -15, 25, 15, PI, TWO_PI);
-    } else if (reaction === "dance") {
-      ellipse(0, -18, 15, 20);
+    if (this.mood === "happy") {
+      arc(0, -13, 42, 30, 0, PI);
+    } else if (this.mood === "curious") {
+      ellipse(0, -4, 15, 18);
     } else {
-      arc(0, -24, 30, 20, 0, PI);
+      arc(0, -10, 28, 15, 0, PI);
     }
+  }
 
+  // Draw AFTER the keyboard so the hands appear on top of its keys.
+  displayHands(keyboard, playing) {
+    push();
+    let handY = keyboard.y + 18;
+    let leftY = handY + (playing ? sin(frameCount * 0.2) * 7 : 0);
+    let rightY = handY + (playing ? cos(frameCount * 0.2) * 7 : 0);
+    noFill();
+    stroke(this.fur);
+    strokeWeight(23);
+    strokeCap(ROUND);
+    bezier(
+      this.x - 43,
+      this.y + 25,
+      this.x - 85,
+      this.y + 60,
+      this.leftHandX,
+      leftY - 25,
+      this.leftHandX,
+      leftY,
+    );
+    bezier(
+      this.x + 43,
+      this.y + 25,
+      this.x + 85,
+      this.y + 60,
+      this.rightHandX,
+      rightY - 25,
+      this.rightHandX,
+      rightY,
+    );
+    noStroke();
+    fill(this.skin);
+    ellipse(this.leftHandX, leftY, 34, 23);
+    ellipse(this.rightHandX, rightY, 34, 23);
+    stroke(170, 125, 90);
+    strokeWeight(1.5);
+    for (let i = -1; i <= 1; i++) {
+      line(
+        this.leftHandX + i * 7,
+        leftY + 2,
+        this.leftHandX + i * 7,
+        leftY + 9,
+      );
+      line(
+        this.rightHandX + i * 7,
+        rightY + 2,
+        this.rightHandX + i * 7,
+        rightY + 9,
+      );
+    }
     pop();
   }
 }

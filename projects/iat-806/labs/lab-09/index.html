@@ -1,5 +1,4 @@
 <!doctype html>
-
 <html lang="en">
   <head>
     <meta charset="utf-8" />
@@ -7,10 +6,7 @@
 
     <title>Lab 09 — Sara Beheshti</title>
 
-    <!-- Main website stylesheet -->
     <link rel="stylesheet" href="../../../../style.css" />
-
-    <!-- Lab 09 stylesheet -->
     <link rel="stylesheet" href="style.css" />
   </head>
 
@@ -29,36 +25,55 @@
 
       <h1>Lab 09</h1>
 
-      <p class="tagline">Monkey Sees, Monkey Decides</p>
+      <p class="tagline">Monkey See, Monkey Feel</p>
 
-      <p>Move your body and see how the monkey responds.</p>
+      <p>
+        A musical companion that responds to your facial expressions through
+        music and gentle words.
+      </p>
 
       <p>
         View the code on
         <a
           href="https://github.com/SaraBeheshtiL/SaraBeheshtil.github.io/tree/main/projects/iat-806/labs/lab-09"
           target="_blank"
+          rel="noopener noreferrer"
         >
           GitHub
         </a>
       </p>
 
-      <!-- OpenRouter API key -->
-      <input
-        id="key"
-        type="password"
-        placeholder="Enter your OpenRouter API key"
-        autocomplete="off"
-      />
+      <div id="controls">
+        <input
+          id="key"
+          type="password"
+          placeholder="Enter OpenRouter API key"
+          autocomplete="off"
+        />
 
-      <!-- Enable the monkey's AI personality -->
-      <button id="ai-button">Enable AI personality</button>
+        <button id="start-button" disabled>Meet the Monkey</button>
 
-      <!-- Display the monkey's decisions -->
-      <p id="status">Waiting for your movement...</p>
+        <button id="stop-button" disabled>Stop</button>
+        <button id="audio-button" disabled>Retry music</button>
+      </div>
 
-      <!-- p5.js canvas -->
+      <p id="status" role="status">Loading FaceMesh...</p>
+      <p id="audio-status" role="status"></p>
+
       <div id="sketch-holder"></div>
+
+      <div id="message-box">
+        <p class="message-label">A message from your monkey</p>
+
+        <p id="message">Hello Luv.</p>
+      </div>
+
+      <p class="disclaimer">
+        The monkey responds to visual facial cues and he really cannot know how
+        you actually feel. Camera footage stays in your browser. If you enter an
+        API key, facial cue labels and recent cue history are sent to
+        OpenRouter.
+      </p>
     </main>
 
     <footer>
@@ -66,13 +81,16 @@
     </footer>
 
     <!-- Libraries -->
-    <script src="https://cdn.jsdelivr.net/npm/p5@2.3.3/lib/p5.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/p5@2.3.2/lib/p5.min.js"></script>
     <script src="https://unpkg.com/ml5@1/dist/ml5.min.js"></script>
 
-    <!-- Lab 09 JavaScript files -->
+    <!-- Project files -->
     <script src="openrouter.js"></script>
-    <script src="monkeybrain.js"></script>
+    <script src="expression.js"></script>
+    <script src="music.js"></script>
+    <script src="keyboard.js"></script>
     <script src="monkey.js"></script>
+    <script src="monkeybrain.js"></script>
     <script src="sketch.js"></script>
   </body>
 </html>

@@ -1,41 +1,106 @@
+/* Lab 09 styles: leave the portfolio's global stylesheet unchanged. */
+#controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 25px;
+}
+#key {
+  width: 260px;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 12px 18px;
+  border: 1px solid #b9a58a;
+  border-radius: 8px;
+  background: #faf7f2;
+  color: #604b37;
+  font-size: 14px;
+}
+#key:focus {
+  outline: 2px solid #d8b58c;
+}
+#controls button {
+  padding: 12px 22px;
+  border: 0;
+  border-radius: 8px;
+  background: #e8e2d9;
+  color: #423022;
+  font-size: 14px;
+  cursor: pointer;
+}
+#controls #start-button {
+  background: #d8b58c;
+}
+#controls button:not(:disabled):hover {
+  background: #e9cba6;
+}
+#controls button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+#status,
+#audio-status {
+  font-size: 14px;
+  margin-top: 15px;
+}
+#status {
+  color: #8b7054;
+}
+#audio-status {
+  color: #9b4133;
+}
 #sketch-holder {
   display: flex;
   justify-content: center;
+  width: 100%;
   margin-top: 25px;
 }
-
 #sketch-holder canvas {
-  border-radius: 12px;
+  display: block;
   max-width: 100%;
   height: auto !important;
+  border-radius: 14px;
 }
-
-#key {
-  padding: 12px 20px;
-  width: 280px;
-  max-width: 100%;
-  box-sizing: border-box;
-  border: 1px solid #aaa;
-  border-radius: 8px;
-  font-size: 14px;
+#message-box {
+  background: #f3e9d8;
+  border: 1px solid #e0d0b8;
+  border-radius: 14px;
+  padding: 25px;
+  margin-top: 20px;
+  min-height: 100px;
+  text-align: center;
 }
-
-#ai-button {
-  margin-top: 15px;
-  padding: 12px 24px;
-  border: none;
-  border-radius: 8px;
-  background: #e8bf94;
-  color: #322418;
-  font-size: 15px;
-  cursor: pointer;
+#message-box .message-label {
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  font-size: 11px;
+  color: #795f48;
 }
-
-#ai-button:hover {
-  background: #d7ab7e;
+#message {
+  font-family: Georgia, serif;
+  font-size: 23px;
+  line-height: 1.6;
+  color: #604b37;
+  overflow-wrap: anywhere;
 }
-
-#status {
-  font-size: 14px;
-  margin-top: 15px;
+.disclaimer {
+  font-size: 12px;
+  margin-top: 20px;
+  line-height: 1.5;
+}
+@media (max-width: 600px) {
+  #controls {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  #key {
+    width: 100%;
+  }
+  #message {
+    font-size: 18px;
+  }
+  #message-box {
+    padding: 18px;
+  }
 }
