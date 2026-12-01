@@ -2,10 +2,10 @@ class MusicPlayer {
   constructor() {
     // Replace the filenames here if your recordings have different names.
     this.tracks = {
-      happy: "music/happy.mp3",
-      calming: "music/calming.mp3",
-      playful: "music/playful.mp3",
-      peaceful: "music/peaceful.mp3",
+      happy: "./music/happy.mp3",
+      calming: "./music/calming.mp3",
+      playful: "./music/playful.mp3",
+      peaceful: "./music/peaceful.mp3",
     };
     // Reuse one audio element to reduce browser autoplay issues.
     this.audio = new Audio();
