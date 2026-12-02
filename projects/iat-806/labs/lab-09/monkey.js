@@ -1,36 +1,38 @@
-/// the monkey ///
+/// drawing the monkey ///
+// here I draw a monkey and I define the
 class Monkey {
   constructor(x, y) {
     this.x = x;
     this.y = y;
-    this.fur = color(133, 83, 51);
-    this.skin = color(232, 191, 148);
-    this.mood = "gentle";
+    this.fur = color(133, 83, 51); // the draker brown
+    this.skin = color(232, 191, 148); // the lighter brown used for monkey's body
+    this.mood = "gentle"; // the default mood is set as gentle
     this.leftHandX = x - 60;
     this.rightHandX = x + 60;
   }
 
   setMood(mood) {
+    // this method is defined to allow the monkey's mood change
     this.mood = mood;
   }
 
   update(keyboard, playing) {
     if (playing) {
-      this.leftHandX = lerp(this.leftHandX, keyboard.getLeftHandX(), 0.2);
-      this.rightHandX = lerp(this.rightHandX, keyboard.getRightHandX(), 0.2);
+      this.leftHandX = lerp(this.leftHandX, keyboard.getLeftHandX(), 0.2); //This line moves the monkey's left hand toward the selected key by 0.2 in each frame to reach the selected key
+      this.rightHandX = lerp(this.rightHandX, keyboard.getRightHandX(), 0.2); // same here
     }
   }
-
+  /// now I want to draw the body, face , etc.
   displayBody(playing) {
     push();
     translate(this.x, this.y);
 
-    // Curving tail behind the body.
+    // Curving tail behind the body.// I m using the Bezier urve using four points to draw it
     noFill();
     stroke(this.fur);
     strokeWeight(12);
     strokeCap(ROUND);
-    bezier(30, 100, 140, 160, 150, 30, 105, 40 + sin(frameCount * 0.04) * 15);
+    bezier(30, 100, 140, 160, 150, 30, 105, 40 + sin(frameCount * 0.04) * 15); // This sin(framecount *0.04) is for creating the movement for the end of the tail by frame count
 
     // Body and belly.
     noStroke();
@@ -39,7 +41,7 @@ class Monkey {
     fill(this.skin);
     ellipse(0, 70, 75, 95);
 
-    // Sway the head gently while music plays.
+    // her we set the head slightly rotatefrom side to side while the music plays.
     push();
     if (playing) rotate(sin(frameCount * 0.035) * 0.06);
     this.displayFace(playing);
@@ -78,7 +80,7 @@ class Monkey {
       ellipse(22, -45, 12, 20);
     }
 
-    // Nose and expressive mouth.
+    // Nose and emotional expression on the mouth
     noStroke();
     fill(65, 40, 25);
     ellipse(-6, -23, 6, 4);
@@ -90,17 +92,35 @@ class Monkey {
       arc(0, -13, 42, 30, 0, PI);
     } else if (this.mood === "curious") {
       ellipse(0, -4, 15, 18);
+    } else if (this.mood === "concerned") {
+      // Small, sympathetic mouth
+      arc(0, 2, 23, 12, PI, TWO_PI);
+    } else if (this.mood === "sleepy") {
+      // Small relaxed mouth
+      ellipse(0, -3, 10, 8);
     } else {
+      // Gentle smile
       arc(0, -10, 28, 15, 0, PI);
     }
   }
 
-  // Draw AFTER the keyboard so the hands appear on top of its keys.
   displayHands(keyboard, playing) {
     push();
     let handY = keyboard.y + 18;
-    let leftY = handY + (playing ? sin(frameCount * 0.2) * 7 : 0);
-    let rightY = handY + (playing ? cos(frameCount * 0.2) * 7 : 0);
+    let leftY;
+    //This line makes the left hand move up and down while the music is playing.
+    if (playing) {
+      leftY = handY + sin(frameCount * 0.2) * 7;
+    } else {
+      leftY = handY;
+    }
+    let rightY;
+    if (playing) {
+      rightY = handY + sin(frameCount * 0.2) * 7;
+    } else {
+      rightY = handY;
+    }
+    // Arms///////
     noFill();
     stroke(this.fur);
     strokeWeight(23);
@@ -125,26 +145,11 @@ class Monkey {
       this.rightHandX,
       rightY,
     );
+    //////hands ////////
     noStroke();
     fill(this.skin);
     ellipse(this.leftHandX, leftY, 34, 23);
     ellipse(this.rightHandX, rightY, 34, 23);
-    stroke(170, 125, 90);
-    strokeWeight(1.5);
-    for (let i = -1; i <= 1; i++) {
-      line(
-        this.leftHandX + i * 7,
-        leftY + 2,
-        this.leftHandX + i * 7,
-        leftY + 9,
-      );
-      line(
-        this.rightHandX + i * 7,
-        rightY + 2,
-        this.rightHandX + i * 7,
-        rightY + 9,
-      );
-    }
     pop();
   }
 }

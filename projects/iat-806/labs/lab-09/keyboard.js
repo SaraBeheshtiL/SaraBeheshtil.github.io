@@ -19,26 +19,29 @@ class Keyboard {
     if (playing === false) return; // if the music is not playing the function don't perform without changing anything
     // Select new keys every 250 milliseconds
     if (millis() - this.lastChange > 250) {
-      // when it plays
-      this.leftKey = floor(random(1, 6));
-      this.rightKey = floor(random(8, 13));
-      this.lastChange = millis();
+      // when it plays and the milliseconds since the sketch started running minus th elast time the keys were changed is more than 250 milliseconds the key board selects new keys. (I would say since the sketch started and the music is playing, every 250ms the keys on th ekeyboard will change to create a sense of playing keyboard)
+      this.leftKey = floor(random(1, 6)); // the left keys will be a random integer number between 1 to 6 (left keys)
+      this.rightKey = floor(random(8, 13)); // same for the right keys
+      this.lastChange = millis(); // storing the new lastChange time
     }
   }
+  /// below methods help to set a place for the left hand and right hand of the monkey on the keyboard
   getLeftHandX() {
-    return this.x + this.leftKey * this.keyWidth + this.keyWidth / 2;
+    return this.x + this.leftKey * this.keyWidth + this.keyWidth / 2; // this method is used to locate the center of the left key which has changed color (the monkey's hand will land on it)
   }
   getRightHandX() {
-    return this.x + this.rightKey * this.keyWidth + this.keyWidth / 2;
+    return this.x + this.rightKey * this.keyWidth + this.keyWidth / 2; // same
   }
+
+  ///////now I'm defining a method to draw the keyboard ///
   display(playing) {
+    // th eplaying boolean here identify whether some keys should be in another color
     push();
-    translate(this.x, this.y);
+    translate(this.x, this.y); // this moves the coordinate origins from (0,0) to (this.x, this.y) // it helps to draw relative to the keyboard's position rather than (0,0)
     // Keyboard frame
     noStroke();
     fill(50, 45, 40);
     rect(-8, -12, this.w + 16, this.h + 24, 8);
-
     // White keys
     for (let i = 0; i < this.numberOfKeys; i++) {
       stroke(80);
@@ -50,13 +53,10 @@ class Keyboard {
       }
       rect(i * this.keyWidth, 0, this.keyWidth, this.h);
     }
-
-    // Black keys
-    let blackKeys = [0, 1, 3, 4, 5, 7, 8, 10, 11, 12];
-
+    // drawing the black keys
+    let blackKeys = [0, 1, 3, 4, 5, 7, 8, 10, 11, 12]; // these are the white keys indices after which a black key will appear
     noStroke();
     fill(30);
-
     for (let i of blackKeys) {
       rect((i + 0.7) * this.keyWidth, 0, this.keyWidth * 0.6, this.h * 0.6, 2);
     }

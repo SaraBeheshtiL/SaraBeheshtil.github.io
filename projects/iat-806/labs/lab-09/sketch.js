@@ -118,22 +118,42 @@ function draw() {
   ellipse(700, 430, 380, 25);
 
   if (started) {
+    // Check whether a face is detected
     if (faces.length && millis() - lastFaceFrame < 2000) {
       let cue = detector.update(faces[0]);
+
       expression = cue || "Observing";
-      if (cue) brain.observe(cue);
-      else brain.noFace(); // Ignore outdated AI responses while a new cue stabilizes.
+
+      // Only respond to stable facial expressions
+      if (cue && cue !== "Observing") {
+        brain.observe(cue);
+      } else {
+        // Cancel outdated AI responses while observing
+        brain.noFace();
+      }
     } else {
+      // No face is detected
       detector.reset();
+
       brain.noFace();
+
       expression = "No face detected";
     }
-    if (brain.music !== music.currentName) music.play(brain.music);
+
+    // Play the music selected by the monkey's brain
+    if (brain.music !== music.currentName) {
+      music.play(brain.music);
+    }
+
+    // Update the monkey's facial expression
     monkey.setMood(brain.mood);
+
+    // Display the generated message
     brain.typeMessage();
   } else if (starting) {
     expression = "Starting camera";
   }
+
   keyboard.update(music.playing);
   monkey.update(keyboard, music.playing);
   monkey.displayBody(music.playing);
