@@ -8,7 +8,7 @@ class Brain {
     this.controller = null;
     this.revision = 0;
 
-    this.cooldown = 30000;
+    this.cooldown = 10000;
     this.requestTimeout = 60000;
 
     this.nextRequestAt = -Infinity;

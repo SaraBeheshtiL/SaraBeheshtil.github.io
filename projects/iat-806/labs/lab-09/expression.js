@@ -1,6 +1,6 @@
 class ExpressionDetector {
   constructor() {
-    this.waitTime = 800;
+    this.waitTime = 1500;
     this.calibrationTime = 2000;
 
     this.reset();
@@ -236,11 +236,9 @@ class ExpressionDetector {
     this.expression = null;
     this.candidate = null;
     this.candidateSince = 0;
-
     this.baseline = null;
     this.samples = [];
     this.calibrationStart = null;
-
     this.lastDebugTime = 0;
   }
 }
