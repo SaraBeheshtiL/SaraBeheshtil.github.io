@@ -23,36 +23,29 @@ class Brain {
 
   reset() {
     this.expression = null;
-
     this.music = "Waiting for composition";
     this.mood = "gentle";
-
     this.composition = null;
 
     // Memory of recent interactions.
     this.memory = [];
     this.messageMemory = [];
     this.compositionMemory = [];
-
     this.thinking = false;
     this.pending = false;
-
     this.setMessage("");
   }
 
   start() {
     this.stop();
     this.reset();
-
     this.enabled = true;
   }
 
   stop() {
     this.enabled = false;
     this.revision++;
-
     this.controller?.abort();
-
     this.controller = null;
     this.thinking = false;
     this.pending = false;
@@ -265,19 +258,43 @@ in the participant's personal life.
 
 YOUR FACIAL REACTION:
 
-Choose your own mood from:
+You are an expressive musical character.
 
-happy
-gentle
-curious
-concerned
-sleepy
+Your facial reaction should reflect your own
+creative interpretation of the interaction
+and the music you are composing.
+
+Your previous mood was:
+${this.mood}
+Choose one of these five moods:
+
+happy:
+When you feel playful, cheerful, or excited.
+
+gentle:
+When you feel peaceful, calm, or affectionate.
+
+curious:
+When you feel intrigued, surprised, or interested.
+
+concerned:
+When you want to express sympathy or care.
+
+sleepy:
+When you feel quiet, relaxed, or drowsy.
+
+Do not default to gentle in every interaction.
+
+Explore different facial reactions.
+
+Your mood should be consistent with your
+musical composition and your message.
+You do not need to mirror the participant.
+Choose your mood independently.
 
 
 OUTPUT FORMAT:
-
 Return ONLY a valid JSON object.
-
 Include all five properties:
 
 {
@@ -295,11 +312,8 @@ Include all five properties:
 }
 
 This example only demonstrates the structure.
-
 Generate your own 8 to 16 musical events.
-
 Do not copy the example.
-
 Do not include Markdown or explanations.
 
 `;
@@ -309,14 +323,10 @@ Do not include Markdown or explanations.
     // =========================
 
     this.status("Monkey is composing music...");
-
     try {
       console.log("Requesting AI composition...");
-
       let answer = await chat(prompt, controller.signal);
-
       // Ignore responses from stopped sessions.
-
       if (!this.enabled || revision !== this.revision) {
         return;
       }
@@ -326,7 +336,6 @@ Do not include Markdown or explanations.
       }
 
       // Remove Markdown formatting if necessary.
-
       answer = answer
         .trim()
         .replace(/^```(?:json)?\s*/i, "")
@@ -335,29 +344,20 @@ Do not include Markdown or explanations.
       // Convert the AI response into an object.
 
       let result = JSON.parse(answer);
-
       // Validate the AI-generated composition.
-
       let composition = this.validateComposition(result);
-
       // Store Monkey's creative decisions.
-
       this.composition = composition;
-
       this.music = composition.title;
-
       this.mood = composition.mood;
 
       // Remember recent messages.
-
       this.messageMemory.push(composition.message);
-
       if (this.messageMemory.length > 5) {
         this.messageMemory.shift();
       }
 
       // Remember recent musical compositions.
-
       this.compositionMemory.push({
         title: composition.title,
         tempo: composition.tempo,
@@ -369,19 +369,13 @@ Do not include Markdown or explanations.
       }
 
       // Display Monkey's original message.
-
       this.setMessage(composition.message);
-
       console.log("Monkey says:", composition.message);
-
       console.log("Composition:", composition.title);
-
       console.log("Tempo:", composition.tempo);
-
       console.table(composition.notes);
 
       // Wait before requesting another composition.
-
       this.nextRequestAt = millis() + this.cooldown;
 
       // =========================
