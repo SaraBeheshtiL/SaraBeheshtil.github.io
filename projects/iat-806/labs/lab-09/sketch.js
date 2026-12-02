@@ -11,6 +11,7 @@ let starting = false;
 
 let session = 0;
 let lastFaceFrame = 0;
+let lastFaceSeen = 0;
 
 // ==============================
 // SETUP
@@ -19,11 +20,23 @@ let lastFaceFrame = 0;
 async function setup() {
   createCanvas(960, 520).parent("sketch-holder");
 
+  // Create the monkey and its piano.
+
   monkey = new Monkey(700, 190);
+
   keyboard = new Keyboard(525, 320, 350, 80);
-  brain = new Brain();
-  detector = new ExpressionDetector();
+
+  // Create the musical instrument.
+
   music = new MusicPlayer();
+
+  // Give the monkey's brain access to the instrument.
+
+  brain = new Brain(music);
+
+  detector = new ExpressionDetector();
+
+  // Interface buttons.
 
   select("#start-button").mousePressed(startExperience);
 
@@ -31,9 +44,11 @@ async function setup() {
 
   select("#audio-button").mousePressed(() => {
     if (started || starting) {
-      music.play(brain.music, true);
+      music.unlock();
     }
   });
+
+  // Load the facial recognition model.
 
   try {
     faceMesh = await ml5.faceMesh({
@@ -65,12 +80,18 @@ function startExperience() {
   let id = ++session;
 
   faces = [];
+  notes = [];
+
+  lastFaceFrame = 0;
+  lastFaceSeen = 0;
 
   detector.reset();
 
   brain.start();
 
   expression = "Starting camera";
+
+  // Update the buttons.
 
   select("#start-button").elt.disabled = true;
 
@@ -80,8 +101,12 @@ function startExperience() {
 
   brain.status("Please allow camera access.");
 
-  // Start music through a direct button interaction.
-  music.play("peaceful");
+  // Enable Tone.js audio through a button click.
+  // No predefined music is played.
+
+  music.unlock();
+
+  // Start the camera.
 
   try {
     video = createCapture(VIDEO, (stream) => {
@@ -98,6 +123,9 @@ function startExperience() {
         starting = false;
 
         lastFaceFrame = millis();
+        lastFaceSeen = millis();
+
+        // Start detecting facial landmarks.
 
         faceMesh.detectStart(video, (results) => {
           if (id !== session || !started) return;
@@ -105,10 +133,16 @@ function startExperience() {
           faces = results || [];
 
           lastFaceFrame = millis();
+
+          // Remember when a face was last detected.
+
+          if (faces.length > 0) {
+            lastFaceSeen = millis();
+          }
         });
 
         brain.status(
-          "Relax your face for two seconds. The monkey is learning your facial features.",
+          "Relax your face for two seconds so Monkey can observe your facial features.",
         );
       } catch (error) {
         stopExperience();
@@ -125,6 +159,8 @@ function startExperience() {
 
     brain.status("Camera error: " + error.message);
   }
+
+  // Handle unavailable camera access.
 
   setTimeout(() => {
     if (id === session && starting) {
@@ -145,9 +181,15 @@ function stopExperience() {
   started = false;
   starting = false;
 
+  // Stop AI generation.
+
   brain.stop();
 
+  // Stop the AI-generated composition.
+
   music.stop();
+
+  // Stop the webcam.
 
   if (video) {
     try {
@@ -168,9 +210,16 @@ function stopExperience() {
   faces = [];
   notes = [];
 
+  lastFaceFrame = 0;
+  lastFaceSeen = 0;
+
   detector.reset();
 
   expression = "Waiting";
+
+  monkey.setMood("gentle");
+
+  // Update the buttons.
 
   select("#start-button").elt.disabled = !modelReady;
 
@@ -178,9 +227,12 @@ function stopExperience() {
 
   select("#audio-button").elt.disabled = true;
 
-  brain.status("See you next time.");
+  // Clear the previous AI message.
+  // No predefined farewell message.
 
-  document.querySelector("#message").textContent = "See you next time, Luv.";
+  brain.setMessage("");
+
+  brain.status("Experience ended.");
 }
 
 // ==============================
@@ -188,13 +240,19 @@ function stopExperience() {
 // ==============================
 
 function draw() {
-  if (!monkey || !music) return;
+  if (!monkey || !music || !brain || !keyboard) {
+    return;
+  }
 
   background(238, 224, 201);
 
+  // Display the participant's camera.
+
   drawCamera();
 
-  // Monkey's background
+  // ==============================
+  // MONKEY'S BACKGROUND
+  // ==============================
 
   noStroke();
 
@@ -215,69 +273,70 @@ function draw() {
   // ==============================
 
   if (started) {
-    // Check whether a face is detected.
+    // Check whether the webcam detects a face.
 
-    if (faces.length && millis() - lastFaceFrame < 2000) {
+    if (faces.length > 0 && millis() - lastFaceFrame < 2000) {
       let cue = detector.update(faces[0]);
 
-      // STEP 1: Calibrate the participant's neutral face.
+      // STEP 1:
+      // Calibrate the participant's neutral face.
 
       if (!detector.baseline) {
         expression = "Calibrating... Relax your face";
       }
 
-      // STEP 2: Accept a confirmed facial expression.
+      // STEP 2:
+      // Send a confirmed facial cue to Monkey's brain.
       else if (cue && cue !== "Observing") {
         expression = cue;
 
-        // Display debugging information only
-        // when a new expression is accepted.
-
         if (cue !== brain.expression) {
-          console.log("Confirmed expression:", cue);
+          console.log("Confirmed facial cue:", cue);
         }
 
-        // Send the expression to the monkey's brain.
+        // AI generates both the composition and message.
+        // Brain handles the music playback itself.
 
         brain.observe(cue);
       }
 
-      // STEP 3: Keep the previous expression
-      // while a possible new expression stabilizes.
+      // STEP 3:
+      // Keep the last confirmed expression while
+      // observing a possible new expression.
       else {
         expression = brain.expression || "Observing";
       }
     }
 
-    // STEP 4: Reset only when the face is absent.
-    else {
+    // STEP 4:
+    // Wait before resetting the detector.
+    // This prevents brief tracking interruptions
+    // from cancelling AI requests immediately.
+    else if (millis() - lastFaceSeen > 1500) {
       detector.reset();
 
       brain.noFace();
 
       expression = "No face detected";
+    } else {
+      expression = "Observing";
     }
 
     // ==============================
-    // MUSIC SELECTION
+    // AI-GENERATED MONKEY BEHAVIOR
     // ==============================
 
-    // Play a different recording when the brain
-    // selects a different music category.
-
-    if (brain.music !== music.currentName) {
-      console.log("Selected music:", brain.music);
-
-      music.play(brain.music);
-    }
-
-    // Update the monkey's mood.
+    // The AI chooses Monkey's mood.
 
     monkey.setMood(brain.mood);
 
-    // Display the monkey's message.
+    // Display the message generated by the AI.
 
     brain.typeMessage();
+
+    // We no longer select or play MP3 files here.
+    // Brain sends the generated composition
+    // directly to MusicPlayer.
   } else if (starting) {
     expression = "Starting camera";
   }
@@ -286,13 +345,24 @@ function draw() {
   // MONKEY AND KEYBOARD ANIMATION
   // ==============================
 
-  keyboard.update(music.playing);
+  // Update the keyboard using the musical notes
+  // that Tone.js is currently playing.
+
+  keyboard.update(music.playing, music.activeKeys);
+
+  // Move Monkey's hands toward the actual keys.
 
   monkey.update(keyboard, music.playing);
 
+  // Draw Monkey's body.
+
   monkey.displayBody(music.playing);
 
+  // Draw the piano and highlight active keys.
+
   keyboard.display(music.playing);
+
+  // Draw Monkey's hands above the piano.
 
   monkey.displayHands(keyboard, music.playing);
 
@@ -300,7 +370,7 @@ function draw() {
   // FLOATING MUSIC NOTES
   // ==============================
 
-  if (music.playing && frameCount % 30 === 0) {
+  if (music.playing && music.activeKeys.length > 0 && frameCount % 30 === 0) {
     notes.push(new MusicNote(random(560, 850), 300));
   }
 
@@ -332,30 +402,52 @@ function draw() {
 
   textSize(14);
 
-  // Current detected facial cue.
+  // Display the detected facial cue.
 
   text("Facial cue: " + expression, 25, 415);
 
-  // Music selected by the brain.
+  // Display the composition generated by AI.
 
-  text("Selected music: " + brain.music, 25, 440);
+  let title = "Waiting for composition";
 
-  // Music actually playing.
+  if (started && brain.composition) {
+    title = brain.composition.title;
+  }
 
-  text(
-    "Playing: " + (music.playing ? music.currentName : "Not playing"),
-    25,
-    465,
-  );
+  // Shorten long titles to fit beneath the camera.
 
-  // Monkey's current mood.
+  if (title.length > 34) {
+    title = title.slice(0, 31) + "...";
+  }
+
+  text("Composition: " + title, 25, 440);
+
+  // Display the tempo selected by AI.
+
+  let tempo = "Waiting";
+
+  if (started && brain.composition) {
+    tempo = brain.composition.tempo + " BPM";
+  }
+
+  text("Tempo: " + tempo, 25, 465);
+
+  // Display Monkey's AI-generated mood.
 
   text("Monkey mood: " + monkey.mood, 25, 490);
 
-  // Display AI processing status.
+  // ==============================
+  // COMPOSITION STATUS
+  // ==============================
+
+  textSize(13);
 
   if (brain.thinking) {
-    text("Choosing a response...", 480, 485);
+    text("Composing an original piece...", 480, 485);
+  } else if (music.playing) {
+    text("Performing an original composition", 480, 485);
+  } else if (started && brain.composition) {
+    text("Composition ready — enable audio if needed.", 480, 485);
   }
 }
 
@@ -390,11 +482,13 @@ function drawCamera() {
 
   pop();
 
-  // Display calibration instructions over the camera.
+  // ==============================
+  // CALIBRATION INSTRUCTIONS
+  // ==============================
 
   if (
     started &&
-    faces.length &&
+    faces.length > 0 &&
     millis() - lastFaceFrame < 2000 &&
     !detector.baseline
   ) {
