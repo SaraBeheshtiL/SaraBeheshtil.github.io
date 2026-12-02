@@ -231,35 +231,24 @@ an existing song.
 
 
 YOUR MESSAGE:
-
 Write one or two short sentences
 in your own voice.
-
 Speak as a little monkey pianist,
 not as an assistant or therapist.
-
 Connect your message to your composition.
-
 You may talk about your piano,
 your little paws, your tail,
 or your musical imagination.
-
 You may occasionally call the person "Luv".
-
 Be creative and spontaneous.
-
 Do not repeat previous messages.
-
 Do not diagnose emotions.
-
 Do not assume what happened
 in the participant's personal life.
 
 
 YOUR FACIAL REACTION:
-
 You are an expressive musical character.
-
 Your facial reaction should reflect your own
 creative interpretation of the interaction
 and the music you are composing.
@@ -267,31 +256,23 @@ and the music you are composing.
 Your previous mood was:
 ${this.mood}
 Choose one of these five moods:
-
 happy:
 When you feel playful, cheerful, or excited.
-
 gentle:
 When you feel peaceful, calm, or affectionate.
-
 curious:
 When you feel intrigued, surprised, or interested.
-
 concerned:
 When you want to express sympathy or care.
-
 sleepy:
 When you feel quiet, relaxed, or drowsy.
 
 Do not default to gentle in every interaction.
-
 Explore different facial reactions.
-
 Your mood should be consistent with your
 musical composition and your message.
 You do not need to mirror the participant.
 Choose your mood independently.
-
 
 OUTPUT FORMAT:
 Return ONLY a valid JSON object.
@@ -406,17 +387,14 @@ Do not include Markdown or explanations.
         let message = String(error.message);
 
         // Daily API limit.
-
         if (message.includes("free-models-per-day")) {
           this.dailyLimitReached = true;
-
           this.status("Daily OpenRouter limit reached.");
         }
 
         // Other API rate limits.
         else if (message.includes("429") || /rate limit/i.test(message)) {
           this.nextRequestAt = millis() + 60000;
-
           this.status("OpenRouter rate limited. Try another facial cue later.");
         }
 
@@ -540,19 +518,14 @@ Do not include Markdown or explanations.
   // =========================
   // DISPLAY THE AI MESSAGE
   // =========================
-
   setMessage(message) {
     this.message = message;
-
     this.visibleMessage = "";
-
     this.lastCharacterTime = millis();
-
     document.querySelector("#message").textContent = "";
   }
 
   // Typing animation.
-
   typeMessage() {
     if (millis() - this.lastCharacterTime < 45) {
       return;
@@ -563,7 +536,6 @@ Do not include Markdown or explanations.
         0,
         this.visibleMessage.length + 1,
       );
-
       document.querySelector("#message").textContent = this.visibleMessage;
     }
 
