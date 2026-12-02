@@ -1,6 +1,6 @@
 const API_URL = "https://openrouter.ai/api/v1/chat/completions";
 
-const MODEL = "google/gemma-4-31b-it:free";
+const MODEL = "openrouter/free";
 
 // Available musical notes.
 
@@ -9,66 +9,6 @@ const LEFT_NOTES = ["C3", "D3", "E3", "F3", "G3", "A3", "B3"];
 const RIGHT_NOTES = ["C4", "D4", "E4", "F4", "G4", "A4", "B4"];
 
 const MONKEY_MOODS = ["happy", "gentle", "curious", "concerned", "sleepy"];
-
-// ==============================
-// COMPOSITION STRUCTURE
-// ==============================
-
-const compositionSchema = {
-  type: "object",
-
-  additionalProperties: false,
-
-  properties: {
-    message: {
-      type: "string",
-    },
-
-    title: {
-      type: "string",
-    },
-
-    mood: {
-      type: "string",
-      enum: MONKEY_MOODS,
-    },
-
-    tempo: {
-      type: "integer",
-    },
-
-    notes: {
-      type: "array",
-
-      items: {
-        type: "object",
-
-        additionalProperties: false,
-
-        properties: {
-          left: {
-            type: "string",
-            enum: [...LEFT_NOTES, "rest"],
-          },
-
-          right: {
-            type: "string",
-            enum: [...RIGHT_NOTES, "rest"],
-          },
-
-          beats: {
-            type: "number",
-            enum: [0.5, 1, 1.5, 2],
-          },
-        },
-
-        required: ["left", "right", "beats"],
-      },
-    },
-  },
-
-  required: ["message", "title", "mood", "tempo", "notes"],
-};
 
 // ==============================
 // COMMUNICATE WITH OPENROUTER
@@ -81,16 +21,13 @@ async function chat(prompt, signal) {
     throw new Error("Please enter your OpenRouter API key.");
   }
 
-  console.log("Requesting composition from:", MODEL);
-
-  // Send the request.
+  console.log("Requesting an AI composition...");
 
   const response = await fetch(API_URL, {
     method: "POST",
 
     headers: {
       Authorization: `Bearer ${key}`,
-
       "Content-Type": "application/json",
     },
 
@@ -99,54 +36,30 @@ async function chat(prompt, signal) {
 
       messages: [
         {
-          role: "system",
+          role: "user",
 
           content:
-            "You are MonkeyTune, a creative pianist. " +
-            "Generate an original musical composition " +
-            "and message as valid JSON. " +
-            "Follow the requested schema exactly.",
-        },
-
-        {
-          role: "user",
-          content: prompt,
+            prompt +
+            "\nReturn only the complete JSON object. " +
+            "Do not include explanations or Markdown.",
         },
       ],
 
       temperature: 0.7,
 
       max_tokens: 6000,
-
-      provider: {
-        require_parameters: true,
-      },
-
-      response_format: {
-        type: "json_schema",
-
-        json_schema: {
-          name: "monkey_composition",
-
-          strict: true,
-
-          schema: compositionSchema,
-        },
-      },
     }),
 
     signal: signal,
   });
 
-  // Read the response.
-
   const data = await response.json();
 
-  // ==============================
-  // DEBUGGING INFORMATION
-  // ==============================
-
   const choice = data.choices?.[0];
+
+  // ==============================
+  // DEBUGGING
+  // ==============================
 
   console.log("OpenRouter response details:", {
     status: response.status,
@@ -159,7 +72,7 @@ async function chat(prompt, signal) {
   });
 
   // ==============================
-  // CHECK API ERRORS
+  // HANDLE ERRORS
   // ==============================
 
   if (!response.ok || data.error) {
@@ -169,46 +82,46 @@ async function chat(prompt, signal) {
   }
 
   if (!choice) {
-    throw new Error("OpenRouter returned no response choices.");
+    throw new Error("No AI response was received.");
   }
 
   if (choice.error) {
     throw new Error(choice.error.message || "Model provider error.");
   }
 
-  // Check why the model stopped generating.
-
   if (choice.finish_reason === "length") {
-    throw new Error(
-      "The model reached its token limit before " +
-        "finishing the composition.",
-    );
-  }
-
-  if (choice.finish_reason === "content_filter") {
-    throw new Error("The model response was filtered.");
+    throw new Error("The AI reached its token limit.");
   }
 
   if (choice.finish_reason === "error") {
-    throw new Error("The model provider could not finish the response.");
+    throw new Error("The AI provider failed to complete the composition.");
   }
 
   // ==============================
-  // RETRIEVE THE COMPOSITION
+  // RETRIEVE THE AI COMPOSITION
   // ==============================
 
   const answer = choice.message?.content;
 
   if (typeof answer !== "string" || !answer.trim()) {
     throw new Error(
-      "Empty composition from " +
+      "Empty response from " +
         (data.model || MODEL) +
         ". Finish reason: " +
         (choice.finish_reason || "unknown"),
     );
   }
 
-  console.log("AI composition:", answer);
+  // Remove Markdown formatting if present.
 
-  return answer.trim();
+  const composition = answer
+    .trim()
+    .replace(/^```(?:json)?\s*/i, "")
+    .replace(/\s*```$/, "");
+
+  console.log("AI model:", data.model);
+
+  console.log("AI composition:", composition);
+
+  return composition;
 }
