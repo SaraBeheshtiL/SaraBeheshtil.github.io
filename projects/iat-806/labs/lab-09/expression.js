@@ -11,9 +11,7 @@ class ExpressionDetector {
     if (!face || !face.keypoints || face.keypoints.length < 468) {
       return null;
     }
-
     let points = face.keypoints;
-
     function distance(a, b) {
       return dist(points[a].x, points[a].y, points[b].x, points[b].y);
     }
@@ -189,7 +187,7 @@ class ExpressionDetector {
     // TIRED-LOOKING:
     // Eyes more closed than usual.
 
-    if (eyes < 0.65) {
+    if (eyes < 0.1) {
       return "tired";
     }
 
