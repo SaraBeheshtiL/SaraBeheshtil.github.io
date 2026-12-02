@@ -1,43 +1,30 @@
 class ExpressionDetector {
   constructor() {
-    this.waitTime = 1500;
-    this.calibrationTime = 2000;
-
+    this.waitTime = 1500; // time in milliseconds to confirm a detected expression.
+    this.calibrationTime = 2000; // this property is used to determine how long the detector should wait before considering the calibration complete.
     this.reset();
   }
-
-  // Measure facial features
+  // How to measure facial features and calculate relative values for expression detection.
   measure(face) {
     if (!face || !face.keypoints || face.keypoints.length < 468) {
       return null;
-    }
+    } //
     let points = face.keypoints;
     function distance(a, b) {
       return dist(points[a].x, points[a].y, points[b].x, points[b].y);
     }
 
     let faceWidth = distance(234, 454);
-
     if (faceWidth < 1) return null;
-
     // MOUTH
-
     let mouthWidth = distance(61, 291) / faceWidth;
-
     let mouthOpen = distance(13, 14) / faceWidth;
-
     let cornerY = (points[61].y + points[291].y) / 2;
-
     let centerY = (points[13].y + points[14].y) / 2;
-
     let smileAmount = (centerY - cornerY) / faceWidth;
-
     // EYES
-
     let leftEye = distance(159, 145) / max(distance(33, 133), 1);
-
     let rightEye = distance(386, 374) / max(distance(263, 362), 1);
-
     let eyeOpen = (leftEye + rightEye) / 2;
 
     // EYEBROWS
@@ -98,24 +85,18 @@ class ExpressionDetector {
   // Detect changes relative to the neutral face
   detect(face) {
     let values = this.measure(face);
-
     if (!values) return null;
-
     // Calibrate before detecting expressions
     if (!this.baseline) {
       this.calibrate(values);
-
       return null;
     }
 
     // Compare the current face to the neutral face
 
     let smile = values.smileAmount - this.baseline.smileAmount;
-
     let mouthWidth = values.mouthWidth - this.baseline.mouthWidth;
-
     let mouthOpen = values.mouthOpen - this.baseline.mouthOpen;
-
     let eyes = values.eyeOpen / max(this.baseline.eyeOpen, 0.001);
 
     let brow = values.browRaise - this.baseline.browRaise;
@@ -139,72 +120,59 @@ class ExpressionDetector {
 
       this.lastDebugTime = millis();
     }
+    //// classifying facial expressions based on the relative measurements
+    ///////////////////////////////////////////////////////////////////
+    // SURPRISED
+    // Open mouth and slightly widened eyes.
 
-    // =========================
-    // EXPRESSION CLASSIFICATION
-    // =========================
+    if (mouthOpen > 0.025 && eyes > 1.03) {
+      return "surprised";
+    }
 
-    // CRYING-LIKE:
-    // Squinting combined with a frown
-    // or raised inner eyebrows.
+    // SMILING
+    // Raised mouth corners or wider mouth.
+    if (smile > 0.01 || (mouthWidth > 0.025 && smile > 0.003)) {
+      return "smiling";
+    }
 
-    if (eyes < 0.65 && (smile < -0.006 || brow > 0.008)) {
+    // CRYING-LIKE
+    // Squinting, lowered mouth corners,
+    // and raised inner eyebrows.
+
+    if (eyes < 0.65 && smile < -0.004 && brow > 0.006) {
       return "crying";
     }
 
-    // ANGRY-LOOKING:
-    // Eyebrows lowered or pulled together.
+    // TIRED-LOOKING
+    // Relaxed mouth and partially closed eyes.
+    if (eyes < 0.6 && mouthOpen < 0.015 && abs(smile) < 0.008) {
+      return "tired";
+    }
 
-    if (
-      (browHeight < -0.012 || browWidth < -0.012 || brow < -0.012) &&
-      smile < 0.008
-    ) {
+    // ANGRY-LOOKING
+    // Eyebrows must be lowered AND pulled together.
+    if (browHeight < -0.015 && browWidth < -0.008 && smile < 0.003) {
       return "angry";
     }
 
-    // SAD-LOOKING:
-    // Lowered mouth corners and raised
-    // inner eyebrows.
-
+    // SAD-LOOKING
+    // Lowered mouth corners and raised inner eyebrows.
     if (smile < -0.005 && brow > 0.004) {
       return "sad";
     }
 
-    // SURPRISED:
-    // Open mouth and widened eyes.
-
-    if (mouthOpen > 0.04 && eyes > 1.05) {
-      return "surprised";
-    }
-
-    // SMILING:
-    // Raised mouth corners or a wider smile.
-
-    if (smile > 0.012 || (mouthWidth > 0.035 && smile > 0.004)) {
-      return "smiling";
-    }
-
-    // TIRED-LOOKING:
-    // Eyes more closed than usual.
-
-    if (eyes < 0.1) {
-      return "tired";
-    }
-
-    // FROWNING:
-    // Lowered mouth corners.
-
-    if (smile < -0.008) {
+    // FROWNING
+    // Lowered mouth corners without raised eyebrows.
+    if (smile < -0.006) {
       return "frowning";
     }
 
+    // NEUTRAL
     return "neutral";
   }
-
   // Accept a stable facial expression
   update(face) {
     let detected = this.detect(face);
-
     if (!detected) {
       this.candidate = null;
       this.expression = null;
@@ -214,9 +182,7 @@ class ExpressionDetector {
     if (detected !== this.candidate) {
       this.candidate = detected;
       this.candidateSince = millis();
-
       this.expression = null;
-
       console.log("Possible cue:", detected);
     }
 
@@ -224,7 +190,6 @@ class ExpressionDetector {
       if (this.expression !== detected) {
         console.log("Confirmed cue:", detected);
       }
-
       this.expression = detected;
     }
 
