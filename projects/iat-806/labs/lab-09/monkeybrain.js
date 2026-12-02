@@ -8,14 +8,26 @@ class Brain {
     this.controller = null;
     this.revision = 0;
 
-    // Wait only 3 seconds between requests.
     this.cooldown = 3000;
-
-    // Maximum time allowed for AI generation.
     this.requestTimeout = 60000;
 
     this.nextRequestAt = -Infinity;
     this.dailyLimitReached = false;
+
+    // Appropriate reactions for each facial cue.
+    // The first mood is the immediate reaction.
+    // The AI can choose from the available options.
+
+    this.appropriateMoods = {
+      smiling: ["happy", "curious"],
+      frowning: ["concerned", "gentle"],
+      surprised: ["curious", "happy"],
+      neutral: ["gentle", "curious", "happy"],
+      sad: ["concerned", "gentle"],
+      crying: ["concerned", "gentle"],
+      angry: ["concerned", "gentle"],
+      tired: ["sleepy", "gentle"],
+    };
 
     this.reset();
   }
@@ -26,6 +38,7 @@ class Brain {
 
   reset() {
     this.expression = null;
+
     this.music = "Waiting for composition";
     this.mood = "gentle";
 
@@ -63,6 +76,7 @@ class Brain {
     this.controller?.abort();
 
     this.controller = null;
+
     this.thinking = false;
     this.pending = false;
   }
@@ -74,36 +88,37 @@ class Brain {
   async observe(expression) {
     if (!this.enabled) return;
 
-    let validExpressions = [
-      "smiling",
-      "frowning",
-      "surprised",
-      "neutral",
-      "sad",
-      "crying",
-      "angry",
-      "tired",
-    ];
+    // Ignore unsupported facial cues.
 
-    if (!validExpressions.includes(expression)) {
+    if (!Object.hasOwn(this.appropriateMoods, expression)) {
       return;
     }
 
-    // Remember a new facial expression.
+    // =========================
+    // IMMEDIATE FACIAL REACTION
+    // =========================
 
     if (expression !== this.expression) {
       this.expression = expression;
 
       this.pending = true;
 
+      // Immediately change Monkey's mood.
+      // No need to wait for OpenRouter.
+
+      this.mood = this.appropriateMoods[expression][0];
+
+      // Remember recent facial expressions.
+
       this.memory.push(expression);
 
-      // Remember only the latest three expressions.
       if (this.memory.length > 3) {
         this.memory.shift();
       }
 
       console.log("Monkey observes:", expression);
+
+      console.log("Immediate monkey mood:", this.mood);
     }
 
     // =========================
@@ -132,9 +147,6 @@ class Brain {
     // CONTROL AI REQUESTS
     // =========================
 
-    // Prevent simultaneous requests and
-    // unnecessary repeated compositions.
-
     if (this.thinking || !this.pending || millis() < this.nextRequestAt) {
       return;
     }
@@ -142,8 +154,7 @@ class Brain {
     this.thinking = true;
     this.pending = false;
 
-    // Start the cooldown when the request begins.
-    // It runs while the AI is composing.
+    // The cooldown runs during AI generation.
 
     this.nextRequestAt = millis() + this.cooldown;
 
@@ -153,18 +164,17 @@ class Brain {
 
     this.controller = controller;
 
-    // Cancel requests that take too long.
-
     let timeout = setTimeout(() => {
       controller.abort();
     }, this.requestTimeout);
 
+    // Get appropriate moods for this facial cue.
+
+    let allowedMoods = this.appropriateMoods[expression];
+
     // =========================
     // MONKEY'S PERSONALITY
     // =========================
-
-    // A shorter prompt reduces unnecessary input
-    // while preserving MonkeyTune's creativity.
 
     let prompt = `
 
@@ -198,7 +208,7 @@ RECENT COMPOSITION TITLES:
 ${this.compositionMemory.join(", ") || "None yet."}
 
 
-YOUR PREVIOUS MOOD:
+YOUR CURRENT MOOD:
 
 ${this.mood}
 
@@ -206,15 +216,54 @@ ${this.mood}
 YOUR CREATIVE TASK:
 
 Compose an original short piano piece
-in response to the participant's facial cue.
+in response to this particular interaction.
 
 Choose your own melody, harmony,
-rhythm, tempo, title, and emotional character.
+rhythm, tempo, and composition title.
 
-You do not have to mirror the participant.
+Your musical response should be sensitive
+to the participant's visible facial cue.
 
 Facial cues are imperfect observations.
-Do not assume you know the participant's feelings.
+Do not assume you know exactly how
+the participant feels.
+
+
+YOUR FACIAL REACTION:
+
+You are an emotionally responsive
+musical companion.
+
+For the current facial cue, you MUST choose
+your mood from these options:
+
+${allowedMoods.join(", ")}
+
+The available moods have these meanings:
+
+happy:
+Playful, cheerful, or excited.
+
+gentle:
+Peaceful, calm, or affectionate.
+
+curious:
+Intrigued, interested, or surprised.
+
+concerned:
+Sympathetic, caring, or thoughtful.
+
+sleepy:
+Quiet, relaxed, or drowsy.
+
+Never choose a mood outside
+the permitted options.
+
+Do not respond to sadness or crying
+with a happy facial reaction.
+
+Your composition and message should
+be consistent with your chosen mood.
 
 
 MUSICAL REQUIREMENTS:
@@ -224,12 +273,15 @@ Create exactly 8 musical events.
 Choose a tempo between 50 and 140 BPM.
 
 Available left-hand notes:
+
 C3, D3, E3, F3, G3, A3, B3, rest.
 
 Available right-hand notes:
+
 C4, D4, E4, F4, G4, A4, B4, rest.
 
-Each event contains:
+Each musical event contains:
+
 left: a left-hand note or rest.
 right: a right-hand note or rest.
 beats: 0.5, 1, 1.5, or 2.
@@ -248,77 +300,80 @@ Compose original music rather than
 reproducing existing songs.
 
 
-YOUR MUSICAL EXPRESSION:
+MUSICAL EXPRESSION:
 
-For playful music, you may use faster rhythms,
-ascending melodies, and lively movement.
+If your chosen mood is happy,
+you may use lively rhythms,
+ascending melodies, and playful harmonies.
 
-For peaceful music, you may use slower rhythms,
-gentle intervals, and longer notes.
+If your chosen mood is gentle,
+you may use peaceful rhythms,
+soft intervals, and longer notes.
 
-For curious music, you may use unexpected
-but coherent melodic changes.
+If your chosen mood is curious,
+you may use unexpected melodic movements,
+interesting rhythms, and playful variation.
 
-For concerned or reflective music,
-you may use soft, descending phrases.
+If your chosen mood is concerned,
+you may use slower melodies,
+reflective harmonies, and descending phrases.
 
-These are possibilities, not fixed rules.
+If your chosen mood is sleepy,
+you may use slow rhythms,
+minimal melodies, and repeated soft patterns.
+
+These are creative suggestions,
+not predefined compositions.
 
 Make your own musical decisions.
 
 
 YOUR MESSAGE:
 
-Write one or two short, original sentences.
+Write one or two short original sentences.
 
 Speak as a little monkey pianist,
 not as an assistant or therapist.
 
-Connect your message to the composition.
+Connect your message to the music
+you have composed.
 
-You may refer to your piano, little paws,
-tail, imagination, or musical adventures.
+You may refer to your piano,
+little paws, tail, musical imagination,
+or imaginary adventures.
 
-You may occasionally call the participant "Luv".
+You may occasionally call
+the participant "Luv".
+
+Be creative and spontaneous.
 
 Do not repeat previous messages.
+
 Do not diagnose emotions.
 
+Do not assume what happened
+in the participant's personal life.
 
-YOUR FACIAL REACTION:
+If the participant looks sad or concerned,
+offer gentle companionship.
 
-Choose one mood that fits your composition:
+If the participant smiles,
+you may respond playfully.
 
-happy: playful, cheerful, excited.
-
-gentle: peaceful, calm, affectionate.
-
-curious: intrigued, interested, surprised.
-
-concerned: sympathetic, caring.
-
-sleepy: quiet, relaxed, drowsy.
-
-Explore different moods.
-
-Do not automatically choose gentle.
-
-Avoid repeating your previous mood
-unless it genuinely fits your new composition.
-
-Your mood is your own creative response,
-not a copy of the participant's facial expression.
+If the participant looks tired,
+create a quiet atmosphere.
 
 
-OUTPUT:
+OUTPUT FORMAT:
 
-Return ONLY a valid JSON object containing:
+Return ONLY a valid JSON object
+with these five properties:
 
 {
   "message": "Original short message",
   "title": "Original composition title",
-  "mood": "curious",
-  "tempo": 95,
+  "mood": "${allowedMoods[0]}",
+  "tempo": 80,
   "notes": [
     {
       "left": "C3",
@@ -330,9 +385,11 @@ Return ONLY a valid JSON object containing:
 
 The example only demonstrates the format.
 
+Choose your own appropriate mood.
+
 Generate exactly 8 original musical events.
 
-Do not copy the example.
+Do not copy the example melody.
 
 Do not include Markdown or explanations.
 
@@ -344,12 +401,12 @@ Do not include Markdown or explanations.
 
     this.status("Monkey is composing music...");
 
-    // Measure how long the AI request takes.
-
     let generationStart = millis();
 
     try {
       console.log("Requesting AI composition for:", expression);
+
+      console.log("Allowed monkey moods:", allowedMoods);
 
       let answer = await chat(prompt, controller.signal);
 
@@ -363,7 +420,7 @@ Do not include Markdown or explanations.
         throw new Error("Composition request timed out.");
       }
 
-      // Calculate AI generation time.
+      // Measure AI generation time.
 
       this.generationTime = (millis() - generationStart) / 1000;
 
@@ -386,7 +443,7 @@ Do not include Markdown or explanations.
         .replace(/^```(?:json)?\s*/i, "")
         .replace(/\s*```$/, "");
 
-      // Convert the AI response to a JavaScript object.
+      // Convert the AI response into an object.
 
       let result = JSON.parse(answer);
 
@@ -395,16 +452,48 @@ Do not include Markdown or explanations.
       let composition = this.validateComposition(result);
 
       // =========================
-      // STORE AI CREATIVE DECISIONS
+      // VALIDATE THE MONKEY'S MOOD
+      // =========================
+
+      // Check if the AI chose an appropriate mood
+      // for the facial cue that triggered the request.
+
+      if (!allowedMoods.includes(composition.mood)) {
+        console.warn("Inappropriate AI mood:", composition.mood);
+
+        // Use the appropriate default mood.
+
+        composition.mood = allowedMoods[0];
+      }
+
+      // =========================
+      // STORE CREATIVE DECISIONS
       // =========================
 
       this.composition = composition;
 
       this.music = composition.title;
 
-      this.mood = composition.mood;
+      // Only update Monkey's facial reaction
+      // if the participant's facial cue
+      // has not changed during AI generation.
 
-      // Remember recent messages.
+      if (this.expression === expression) {
+        this.mood = composition.mood;
+      } else {
+        // Keep the reaction to the latest facial cue.
+        // An old AI response must not overwrite it.
+
+        console.log(
+          "Facial cue changed during generation.",
+          "Keeping current monkey mood:",
+          this.mood,
+        );
+      }
+
+      // =========================
+      // REMEMBER RECENT MESSAGES
+      // =========================
 
       this.messageMemory.push(composition.message);
 
@@ -412,9 +501,9 @@ Do not include Markdown or explanations.
         this.messageMemory.shift();
       }
 
-      // Remember only composition titles.
-      // Do not send all previous musical notes
-      // back to OpenRouter.
+      // =========================
+      // REMEMBER COMPOSITIONS
+      // =========================
 
       this.compositionMemory.push(composition.title);
 
@@ -422,7 +511,7 @@ Do not include Markdown or explanations.
         this.compositionMemory.shift();
       }
 
-      // Display the AI-generated message.
+      // Display Monkey's original message.
 
       this.setMessage(composition.message);
 
@@ -430,11 +519,13 @@ Do not include Markdown or explanations.
       // DEBUGGING INFORMATION
       // =========================
 
-      console.log("Participant's facial cue:", expression);
+      console.log("Facial cue used for composition:", expression);
 
-      console.log("Current detected facial cue:", this.expression);
+      console.log("Current facial cue:", this.expression);
 
-      console.log("Monkey's AI-generated mood:", composition.mood);
+      console.log("Composition mood:", composition.mood);
+
+      console.log("Current monkey mood:", this.mood);
 
       console.log("Monkey says:", composition.message);
 
@@ -443,11 +534,6 @@ Do not include Markdown or explanations.
       console.log("Tempo:", composition.tempo);
 
       console.table(composition.notes);
-
-      // IMPORTANT:
-      // Do not restart the cooldown here.
-      // The cooldown has already been running
-      // during AI generation.
 
       // =========================
       // PLAY THE GENERATED MUSIC
@@ -492,12 +578,7 @@ Do not include Markdown or explanations.
         // OTHER RATE LIMITS
         // =========================
         else if (message.includes("429") || /rate limit/i.test(message)) {
-          // Wait one minute before trying again.
-
           this.nextRequestAt = millis() + 60000;
-
-          // Allow another request after the delay,
-          // provided a valid face is still detected.
 
           this.pending = this.expression !== null;
 
@@ -518,8 +599,11 @@ Do not include Markdown or explanations.
           this.status("Could not generate composition: " + message);
         }
 
-        // Keep playing the previous composition.
-        // Keep the previous AI message visible.
+        // Keep the previous composition
+        // and message visible.
+
+        // The immediate facial reaction
+        // still works without the API.
       }
     } finally {
       clearTimeout(timeout);
@@ -569,9 +653,7 @@ Do not include Markdown or explanations.
       throw new Error("Invalid tempo.");
     }
 
-    // The prompt requests exactly 8 events.
-    // Accept up to 16 to avoid rejecting an
-    // otherwise valid musical composition.
+    // Check the number of musical events.
 
     if (
       !Array.isArray(result.notes) ||
@@ -595,15 +677,12 @@ Do not include Markdown or explanations.
 
       return {
         left: event.left,
-
         right: event.right,
-
         beats: event.beats,
       };
     });
 
-    // Make sure that the composition
-    // contains at least one playable note.
+    // Make sure the composition contains sound.
 
     let hasMusic = notes.some(
       (event) => event.left !== "rest" || event.right !== "rest",
@@ -615,13 +694,9 @@ Do not include Markdown or explanations.
 
     return {
       message: result.message.trim().slice(0, 300),
-
       title: result.title.trim().slice(0, 40),
-
       mood: result.mood,
-
       tempo: result.tempo,
-
       notes: notes,
     };
   }
@@ -635,9 +710,11 @@ Do not include Markdown or explanations.
 
     this.pending = false;
 
-    // Do not cancel unfinished compositions.
+    this.mood = "gentle";
 
     // Keep the previous music and message.
+
+    // Allow unfinished compositions to complete.
   }
 
   // =========================
