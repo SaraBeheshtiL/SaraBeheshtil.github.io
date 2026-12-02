@@ -1,59 +1,47 @@
 class Brain {
   constructor() {
-    // Define music, mood, and fallback message
-    // for each facial expression.
+    // YOU decide which music corresponds
+    // to each facial expression.
 
     this.responses = {
       smiling: {
         music: "happy",
         mood: "happy",
-        message: "Here's a little tune to share this lovely moment with you.",
       },
 
       frowning: {
         music: "calming",
         mood: "gentle",
-        message: "There's no hurry, Luv. How about some soft music together?",
       },
 
       surprised: {
         music: "playful",
         mood: "curious",
-        message: "Here's a little musical surprise for you.",
       },
 
       neutral: {
         music: "peaceful",
         mood: "gentle",
-        message:
-          "We don't have to say anything. A little quiet company is nice, too.",
       },
 
       sad: {
         music: "sad",
         mood: "concerned",
-        message:
-          "Hey, Luv. Would you like to sit here with me for a little while? I'll play something gentle.",
       },
 
       crying: {
         music: "crying",
         mood: "concerned",
-        message:
-          "You don't have to explain anything, Luv. Here's a soft melody just for you.",
       },
 
       angry: {
         music: "angry",
         mood: "gentle",
-        message: "How about a little music and some space to yourself?",
       },
 
       tired: {
         music: "tired",
         mood: "sleepy",
-        message:
-          "Nothing needs to happen right now, Luv. Enjoy this little melody.",
       },
     };
 
@@ -64,24 +52,30 @@ class Brain {
     this.reset();
   }
 
-  // Reset the monkey's brain
+  // =========================
+  // RESET THE BRAIN
+  // =========================
 
   reset() {
     this.expression = null;
+
     this.music = "peaceful";
     this.mood = "gentle";
 
+    // Remember previous facial expressions.
     this.memory = [];
+
+    // Remember previous AI-generated messages.
+    this.messageMemory = [];
 
     this.thinking = false;
     this.requested = false;
 
     this.lastRequest = -Infinity;
 
-    this.setMessage("Hello Luv.");
+    // No predefined greeting.
+    this.setMessage("");
   }
-
-  // Start the experience
 
   start() {
     this.stop();
@@ -90,35 +84,33 @@ class Brain {
     this.enabled = true;
   }
 
-  // Stop the experience
-
   stop() {
     this.enabled = false;
-
     this.revision++;
 
     this.controller?.abort();
 
     this.controller = null;
-
     this.thinking = false;
   }
 
-  // Observe the participant's facial expression
+  // =========================
+  // OBSERVE THE PARTICIPANT
+  // =========================
 
   async observe(expression) {
     if (!this.enabled) return;
 
-    // Ignore unrecognized expressions
     if (!Object.hasOwn(this.responses, expression)) {
       return;
     }
 
-    // When a new expression is detected
+    // A new stable facial expression is detected.
 
     if (expression !== this.expression) {
-      // Cancel the previous AI request
+      // Cancel the previous AI request.
       this.controller?.abort();
+
       this.controller = null;
       this.thinking = false;
 
@@ -128,7 +120,7 @@ class Brain {
 
       this.requested = false;
 
-      // Remember the latest expressions
+      // Remember the latest five expressions.
 
       this.memory.push(expression);
 
@@ -136,43 +128,45 @@ class Brain {
         this.memory.shift();
       }
 
-      // Retrieve the corresponding response
+      // Select the corresponding music.
 
       let response = this.responses[expression];
 
-      // Change the music immediately
-
       this.music = response.music;
 
-      // Change the monkey's facial expression
-
+      // Temporary facial reaction while AI responds.
       this.mood = response.mood;
 
-      // Show the predefined message first
+      console.log("Detected expression:", expression);
+      console.log("Selected music:", this.music);
 
-      this.setMessage(response.message);
+      // Clear the previous message.
+      // Wait for the AI to generate a new one.
 
-      this.status("The monkey selected " + this.music + " music.");
+      this.setMessage("");
+
+      this.status("The monkey is choosing its words...");
     }
 
-    // Without an API key, use predefined responses
+    // =========================
+    // CHECK THE API KEY
+    // =========================
 
-    if (!document.querySelector("#key").value.trim()) {
+    let key = document.querySelector("#key");
+
+    if (!key || !key.value.trim()) {
+      this.status("Enter your OpenRouter API key to let the monkey speak.");
+
       return;
     }
 
-    // Prevent repeated API requests
+    // Avoid sending requests every frame.
 
-    if (
-      this.thinking ||
-      this.requested ||
-      millis() - this.lastRequest < 15000
-    ) {
+    if (this.thinking || this.requested || millis() - this.lastRequest < 5000) {
       return;
     }
 
     this.thinking = true;
-
     this.requested = true;
 
     this.lastRequest = millis();
@@ -183,26 +177,37 @@ class Brain {
 
     this.controller = controller;
 
-    // Cancel the request if it takes too long
+    // Cancel the request after 30 seconds.
 
     let timeout = setTimeout(() => {
       controller.abort();
     }, 30000);
 
-    // Custom prompt for OpenRouter
+    // =========================
+    // THE MONKEY'S PERSONALITY
+    // =========================
 
     let prompt = `
 
-You are a sweet, gentle, and caring monkey
-who plays piano for people.
+You are Monkey, a little musical creature
+who communicates through piano music
+and short, thoughtful conversations.
 
-Your personality is warm, affectionate,
-slightly playful, and thoughtful.
+You are a character with your own personality,
+not an assistant or a chatbot.
 
-You communicate like a caring friend,
-not like a chatbot or a therapist.
+You are affectionate, curious, gentle,
+occasionally mischievous, and playful.
 
-The person's current visible facial cue is:
+You enjoy sitting beside people
+and playing music for them.
+
+Music is your primary way of communicating.
+
+
+YOUR CURRENT OBSERVATION:
+
+The participant's visible facial cue is:
 
 ${expression}
 
@@ -210,87 +215,82 @@ Their recent facial cues were:
 
 ${this.memory.join(", ")}
 
-These facial cues are imperfect visual observations.
-You cannot know how the person actually feels.
+You are currently playing:
 
-You are currently playing this type of music:
-
-${this.music}
-
-Respond according to these guidelines:
+${this.music} music.
 
 
-SMILING:
+YOUR PREVIOUS MESSAGES:
 
-Share their possible happiness.
-Be cheerful, warm, and playful.
-
-
-SAD:
-
-Offer gentle companionship.
-Use soft and thoughtful language.
-Do not assume why they might be sad.
+${this.messageMemory.join("\n") || "No previous messages."}
 
 
-CRYING:
+YOUR BEHAVIOR:
 
-Offer warmth and comfort.
-Do not assume they are actually crying.
-Do not tell them to stop crying.
-Do not pressure them to explain anything.
+Observe the participant's facial movements
+and respond naturally to the interaction.
 
+Facial expressions are imperfect observations.
+You cannot know exactly how someone feels.
 
-ANGRY:
+If the participant is smiling,
+you may become playful or cheerful.
 
-Be patient, calm, and understanding.
-Do not judge the person.
-Do not tell them to calm down.
+If the participant appears sad,
+offer warmth and gentle companionship.
 
+If the participant shows a crying-like expression,
+respond softly without assuming they are crying.
 
-TIRED:
+If the participant appears angry,
+respond patiently without judging them.
 
-Offer a peaceful moment without pressure.
-Keep your words gentle and simple.
+If the participant appears tired,
+create a quiet and relaxed atmosphere.
 
+If the participant appears surprised,
+respond with playful curiosity.
 
-FROWNING:
-
-Respond with kindness and understanding.
-
-
-SURPRISED:
-
-Respond with playful curiosity.
-
-
-NEUTRAL:
-
-Offer quiet companionship.
+If the participant is neutral,
+you can be curious, playful, or quietly companionable.
 
 
-GENERAL RULES:
+YOUR COMMUNICATION STYLE:
 
-Write one or two short, natural sentences.
+Speak in the first person.
 
-Make the response feel personal and thoughtful.
+Write as if you are the little monkey
+sitting behind the piano.
 
-Connect your message to the musical experience.
+Occasionally refer to your piano,
+your little paws, your tail,
+or your musical imagination.
 
-Avoid generic motivational quotes.
+Be creative and spontaneous.
 
-Do not diagnose the person's emotions.
+You can occasionally call the participant "Luv".
 
-Do not make assumptions about their personal life.
+Do not repeat your previous messages.
 
-Do not pretend to know exactly what they feel.
+Do not use generic motivational quotes.
 
-Do not repeat the same phrases every time.
+Do not sound like a therapist.
 
-You can occasionally use the nickname "Luv".
+Do not diagnose emotions.
+
+Do not assume what happened in the person's life.
+
+Do not describe the facial detection technology.
+
+Keep your response to one or two short sentences.
+
+Create your own original message
+for this particular interaction.
 
 
-Choose your own facial reaction from:
+YOUR FACIAL REACTION:
+
+Choose one of these moods for yourself:
 
 happy
 gentle
@@ -299,67 +299,86 @@ concerned
 sleepy
 
 
-Return ONLY a valid JSON object:
+Return ONLY a valid JSON object
+with these two properties:
 
 {
-  "message": "Your comforting message",
-  "mood": "concerned"
+  "message": "...",
+  "mood": "..."
 }
 
 `;
 
+    // =========================
+    // ASK THE AI
+    // =========================
+
     this.status("The monkey is thinking of something to say...");
 
     try {
-      // Send the prompt to OpenRouter
-
       let answer = await chat(prompt, controller.signal);
 
-      // Ignore outdated AI responses
+      // Ignore an outdated AI response.
 
       if (!this.enabled || revision !== this.revision) {
         return;
       }
 
-      // Remove Markdown formatting
+      // Remove unnecessary Markdown formatting.
 
       answer = answer
         .trim()
         .replace(/^```(?:json)?\s*/i, "")
         .replace(/\s*```$/, "");
 
-      // Convert the response into a JavaScript object
-
       let result = JSON.parse(answer);
 
-      // Validate the generated message
+      // Validate the AI-generated message.
 
       if (typeof result.message !== "string" || !result.message.trim()) {
         throw new Error("Invalid AI message.");
       }
 
-      // All possible monkey moods
+      // =========================
+      // AI-GENERATED MONKEY MOOD
+      // =========================
 
       let validMoods = ["happy", "gentle", "curious", "concerned", "sleepy"];
-
-      // Update the monkey's mood
 
       if (validMoods.includes(result.mood)) {
         this.mood = result.mood;
       }
 
-      // Display the AI-generated message
+      // =========================
+      // AI-GENERATED MESSAGE
+      // =========================
 
-      this.setMessage(result.message.trim().slice(0, 300));
+      let generatedMessage = result.message.trim().slice(0, 300);
 
-      this.status(
-        "The monkey is playing " + this.music + " music (AI response).",
-      );
+      // Remember the latest five AI messages.
+
+      this.messageMemory.push(generatedMessage);
+
+      if (this.messageMemory.length > 5) {
+        this.messageMemory.shift();
+      }
+
+      // Display the message created by Monkey.
+
+      this.setMessage(generatedMessage);
+
+      console.log("Monkey says:", generatedMessage);
+      console.log("Monkey's mood:", this.mood);
+
+      this.status("The monkey is playing " + this.music + " music.");
     } catch (error) {
       if (this.enabled && revision === this.revision) {
         console.error("OpenRouter:", error);
 
-        this.status("AI unavailable. Using a local message.");
+        // Do not replace the AI response
+        // with a predefined message.
+
+        this.status("Monkey could not generate a message: " + error.message);
       }
     } finally {
       clearTimeout(timeout);
@@ -372,7 +391,9 @@ Return ONLY a valid JSON object:
     }
   }
 
-  // When the participant leaves the camera
+  // =========================
+  // NO FACE DETECTED
+  // =========================
 
   noFace() {
     if (this.expression === null) return;
@@ -388,9 +409,13 @@ Return ONLY a valid JSON object:
     this.controller = null;
 
     this.thinking = false;
+
+    this.setMessage("");
   }
 
-  // Set a new message
+  // =========================
+  // MESSAGE DISPLAY
+  // =========================
 
   setMessage(message) {
     this.message = message;
@@ -402,7 +427,7 @@ Return ONLY a valid JSON object:
     document.querySelector("#message").textContent = "";
   }
 
-  // Reveal the message one character at a time
+  // Typing animation
 
   typeMessage() {
     if (millis() - this.lastCharacterTime < 45) {
@@ -421,7 +446,7 @@ Return ONLY a valid JSON object:
     this.lastCharacterTime = millis();
   }
 
-  // Update the status text in HTML
+  // Status messages for the interface.
 
   status(message) {
     document.querySelector("#status").textContent = message;
