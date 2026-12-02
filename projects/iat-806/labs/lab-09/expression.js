@@ -77,7 +77,6 @@ class ExpressionDetector {
     }
 
     this.samples = [];
-
     console.log("Calibration complete");
     console.table(this.baseline);
   }
@@ -93,16 +92,12 @@ class ExpressionDetector {
     }
 
     // Compare the current face to the neutral face
-
     let smile = values.smileAmount - this.baseline.smileAmount;
     let mouthWidth = values.mouthWidth - this.baseline.mouthWidth;
     let mouthOpen = values.mouthOpen - this.baseline.mouthOpen;
     let eyes = values.eyeOpen / max(this.baseline.eyeOpen, 0.001);
-
     let brow = values.browRaise - this.baseline.browRaise;
-
     let browHeight = values.browEyeDistance - this.baseline.browEyeDistance;
-
     let browWidth = values.browWidth - this.baseline.browWidth;
 
     // Debugging: display the relative measurements
@@ -123,51 +118,67 @@ class ExpressionDetector {
     //// classifying facial expressions based on the relative measurements
     ///////////////////////////////////////////////////////////////////
     // SURPRISED
-    // Open mouth and slightly widened eyes.
-
-    if (mouthOpen > 0.025 && eyes > 1.03) {
+    // Open your mouth widely and raise your eyebrows.
+    // Eyes should also be wider than usual.
+    if (mouthOpen > 0.045 && eyes > 1.1 && browHeight > 0.005) {
       return "surprised";
     }
 
     // SMILING
-    // Raised mouth corners or wider mouth.
-    if (smile > 0.01 || (mouthWidth > 0.025 && smile > 0.003)) {
+    // A large, exaggerated smile.
+    // Both mouth corners rise and the mouth becomes wider.
+    if (smile > 0.015 && mouthWidth > 0.025) {
       return "smiling";
     }
 
     // CRYING-LIKE
-    // Squinting, lowered mouth corners,
-    // and raised inner eyebrows.
-
-    if (eyes < 0.65 && smile < -0.004 && brow > 0.006) {
+    // Strongly squint your eyes,
+    // lower your mouth corners,
+    // and raise your inner eyebrows.
+    if (eyes < 0.5 && smile < -0.008 && brow > 0.008) {
       return "crying";
     }
 
     // TIRED-LOOKING
-    // Relaxed mouth and partially closed eyes.
-    if (eyes < 0.6 && mouthOpen < 0.015 && abs(smile) < 0.008) {
+    // Slowly close your eyes,
+    // while keeping your mouth and eyebrows relaxed.
+    if (
+      eyes < 0.4 &&
+      mouthOpen < 0.02 &&
+      abs(smile) < 0.01 &&
+      abs(brow) < 0.008
+    ) {
       return "tired";
     }
 
     // ANGRY-LOOKING
-    // Eyebrows must be lowered AND pulled together.
-    if (browHeight < -0.015 && browWidth < -0.008 && smile < 0.003) {
+    // Strongly lower your eyebrows
+    // and pull them toward each other.
+    if (
+      browHeight < -0.02 &&
+      browWidth < -0.012 &&
+      smile < 0.003 &&
+      brow < 0.004
+    ) {
       return "angry";
     }
 
     // SAD-LOOKING
-    // Lowered mouth corners and raised inner eyebrows.
-    if (smile < -0.005 && brow > 0.004) {
+    // Lower the corners of your mouth
+    // and noticeably raise your inner eyebrows.
+    if (smile < -0.01 && brow > 0.008 && eyes > 0.55) {
       return "sad";
     }
 
     // FROWNING
-    // Lowered mouth corners without raised eyebrows.
-    if (smile < -0.006) {
+    // Strongly lower the corners of your mouth
+    // without significantly moving your eyebrows.
+    if (smile < -0.012 && abs(brow) < 0.008 && eyes > 0.55) {
       return "frowning";
     }
 
     // NEUTRAL
+    // No sufficiently exaggerated expression.
     return "neutral";
   }
   // Accept a stable facial expression
@@ -178,14 +189,12 @@ class ExpressionDetector {
       this.expression = null;
       return null;
     }
-
     if (detected !== this.candidate) {
       this.candidate = detected;
       this.candidateSince = millis();
       this.expression = null;
       console.log("Possible cue:", detected);
     }
-
     if (millis() - this.candidateSince >= this.waitTime) {
       if (this.expression !== detected) {
         console.log("Confirmed cue:", detected);
