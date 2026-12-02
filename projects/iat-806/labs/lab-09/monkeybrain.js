@@ -1,69 +1,17 @@
 class Brain {
-  constructor() {
-    // Music and initial mood for each facial expression.
-
-    this.responses = {
-      smiling: {
-        music: "happy",
-        mood: "happy",
-      },
-
-      frowning: {
-        music: "calming",
-        mood: "gentle",
-      },
-
-      surprised: {
-        music: "playful",
-        mood: "curious",
-      },
-
-      neutral: {
-        music: "peaceful",
-        mood: "gentle",
-      },
-
-      sad: {
-        music: "sad",
-        mood: "concerned",
-      },
-
-      crying: {
-        music: "crying",
-        mood: "concerned",
-      },
-
-      angry: {
-        music: "angry",
-        mood: "gentle",
-      },
-
-      tired: {
-        music: "tired",
-        mood: "sleepy",
-      },
-    };
+  constructor(musicPlayer) {
+    // Connect the brain to its musical instrument.
+    this.player = musicPlayer;
 
     // AI request settings.
-
     this.enabled = false;
-
     this.controller = null;
-
     this.revision = 0;
 
-    // Wait 30 seconds between AI requests.
-
     this.cooldown = 30000;
-
-    // Give the AI 60 seconds to respond.
-
     this.requestTimeout = 60000;
 
-    this.lastRequest = -Infinity;
-
-    // Stop requests when the daily limit is reached.
-
+    this.nextRequestAt = -Infinity;
     this.dailyLimitReached = false;
 
     this.reset();
@@ -76,55 +24,38 @@ class Brain {
   reset() {
     this.expression = null;
 
-    this.music = "peaceful";
-
+    this.music = "Waiting for composition";
     this.mood = "gentle";
 
-    // Remember previous facial expressions.
+    this.composition = null;
 
+    // Memory of recent interactions.
     this.memory = [];
-
-    // Remember previous AI-generated messages.
-
     this.messageMemory = [];
+    this.compositionMemory = [];
 
     this.thinking = false;
-
-    this.requested = false;
-
-    // No predefined greeting.
+    this.pending = false;
 
     this.setMessage("");
   }
 
-  // =========================
-  // START EXPERIENCE
-  // =========================
-
   start() {
     this.stop();
-
     this.reset();
 
     this.enabled = true;
   }
 
-  // =========================
-  // STOP EXPERIENCE
-  // =========================
-
   stop() {
     this.enabled = false;
-
     this.revision++;
-
-    // Cancel the AI request when the experience stops.
 
     this.controller?.abort();
 
     this.controller = null;
-
     this.thinking = false;
+    this.pending = false;
   }
 
   // =========================
@@ -134,20 +65,26 @@ class Brain {
   async observe(expression) {
     if (!this.enabled) return;
 
-    // Ignore unsupported facial expressions.
+    let validExpressions = [
+      "smiling",
+      "frowning",
+      "surprised",
+      "neutral",
+      "sad",
+      "crying",
+      "angry",
+      "tired",
+    ];
 
-    if (!Object.hasOwn(this.responses, expression)) {
+    if (!validExpressions.includes(expression)) {
       return;
     }
 
-    // A new stable facial expression is detected.
+    // Remember a new facial expression.
 
     if (expression !== this.expression) {
       this.expression = expression;
-
-      this.requested = false;
-
-      // Remember the latest five expressions.
+      this.pending = true;
 
       this.memory.push(expression);
 
@@ -155,82 +92,45 @@ class Brain {
         this.memory.shift();
       }
 
-      // Select corresponding music.
-
-      let response = this.responses[expression];
-
-      this.music = response.music;
-
-      // Update Monkey's initial facial reaction.
-
-      this.mood = response.mood;
-
-      console.log("Detected expression:", expression);
-
-      console.log("Selected music:", this.music);
-
-      // IMPORTANT:
-      // Do not cancel the current AI request.
-      // Do not clear the previous message.
+      console.log("Monkey observes:", expression);
     }
 
-    // =========================
-    // CHECK DAILY API LIMIT
-    // =========================
+    // Check the daily API limit.
 
     if (this.dailyLimitReached) {
-      this.status(
-        "Daily OpenRouter limit reached. " +
-          "Monkey can still play music, but cannot generate new messages.",
-      );
+      this.status("Daily OpenRouter limit reached.");
 
       return;
     }
 
-    // =========================
-    // CHECK THE API KEY
-    // =========================
+    // Check the API key.
 
     let key = document.querySelector("#key");
 
     if (!key || !key.value.trim()) {
-      this.status("Enter your OpenRouter API key to let Monkey speak.");
+      this.status("Enter your OpenRouter API key.");
 
       return;
     }
 
-    // =========================
-    // CONTROL API REQUESTS
-    // =========================
+    // Prevent unnecessary API requests.
 
-    // Do not send a new request when:
-    // 1. Monkey is already thinking.
-    // 2. Monkey has responded to this expression.
-    // 3. The 30-second cooldown has not passed.
-
-    if (
-      this.thinking ||
-      this.requested ||
-      millis() - this.lastRequest < this.cooldown
-    ) {
+    if (this.thinking || !this.pending || millis() < this.nextRequestAt) {
       return;
     }
 
-    // Start a new AI request.
+    // Prepare the AI request.
 
     this.thinking = true;
+    this.pending = false;
 
-    this.requested = true;
-
-    this.lastRequest = millis();
+    this.nextRequestAt = millis() + this.cooldown;
 
     let revision = this.revision;
 
     let controller = new AbortController();
 
     this.controller = controller;
-
-    // Cancel the request if it exceeds 60 seconds.
 
     let timeout = setTimeout(() => {
       controller.abort();
@@ -242,22 +142,17 @@ class Brain {
 
     let prompt = `
 
-You are MonkeyTune, a little musical creature
-who communicates through piano music
-and short, thoughtful conversations.
+You are MonkeyTune, a little monkey who is
+a pianist, composer, and musical companion.
 
 You are a fictional character with your own
-personality, imagination, and musical preferences.
-
-You are not an assistant or a chatbot.
+personality, imagination, and creativity.
 
 You are affectionate, curious, gentle,
-occasionally mischievous, and playful.
+playful, and occasionally mischievous.
 
-You enjoy sitting beside people
-and playing music for them.
-
-Music is your primary way of communicating.
+You communicate through original piano music
+and your own thoughtful words.
 
 
 YOUR CURRENT OBSERVATION:
@@ -272,94 +167,105 @@ YOUR RECENT OBSERVATIONS:
 ${this.memory.join(", ")}
 
 
-THE MUSIC YOU ARE CURRENTLY PLAYING:
-
-${this.music}
-
-
 YOUR PREVIOUS MESSAGES:
 
-${this.messageMemory.join("\n") || "No previous messages."}
+${this.messageMemory.join("\n") || "None yet."}
 
 
-YOUR BEHAVIOR:
+YOUR PREVIOUS COMPOSITIONS:
 
-Observe the participant's facial movements
-and respond naturally to the interaction.
-
-Facial expressions are imperfect observations.
-You cannot know exactly how someone feels.
-
-If the participant is smiling,
-you may become playful or cheerful.
-
-If the participant appears sad,
-offer warmth and gentle companionship.
-
-If the participant shows a crying-like expression,
-respond softly without assuming they are crying.
-
-If the participant appears angry,
-respond patiently without judging them.
-
-If the participant appears tired,
-create a quiet and relaxed atmosphere.
-
-If the participant appears surprised,
-respond with playful curiosity.
-
-If the participant is frowning,
-respond with kindness and curiosity.
-
-If the participant is neutral,
-you can be curious, playful,
-or quietly companionable.
+${JSON.stringify(this.compositionMemory)}
 
 
-YOUR COMMUNICATION STYLE:
+YOUR CREATIVE TASK:
 
-Speak in the first person.
+Compose an original short piano piece
+in response to this particular interaction.
 
-Write as if you are a little monkey
-sitting behind a piano.
+You have complete freedom to choose
+the musical mood, tempo, melody,
+harmony, rhythm, and title.
 
-Occasionally refer to your piano,
+Do not simply imitate the facial expression.
+
+You may respond to sadness with hopeful music,
+a smile with playful music,
+or a neutral face with a curious melody.
+
+Facial cues are imperfect observations.
+You cannot know exactly how a person feels.
+
+
+MUSICAL REQUIREMENTS:
+
+Create between 8 and 16 musical events.
+
+Choose a tempo between 50 and 140 BPM.
+
+Available left-hand notes:
+
+C3, D3, E3, F3, G3, A3, B3, rest
+
+Available right-hand notes:
+
+C4, D4, E4, F4, G4, A4, B4, rest
+
+Use the left hand for bass and harmony.
+
+Use the right hand for melody.
+
+Each musical event contains:
+
+left: one left-hand note or rest
+right: one right-hand note or rest
+beats: 0.5, 1, 1.5, or 2
+
+Both notes in an event play simultaneously.
+
+Create a coherent musical phrase.
+
+Use repetition, variation, consonant harmony,
+and expressive rhythms.
+
+Avoid completely random notes.
+
+Make the composition loop naturally.
+
+Give your composition an original title.
+
+Create original music rather than reproducing
+an existing song.
+
+
+YOUR MESSAGE:
+
+Write one or two short sentences
+in your own voice.
+
+Speak as a little monkey pianist,
+not as an assistant or therapist.
+
+Connect your message to your composition.
+
+You may talk about your piano,
 your little paws, your tail,
 or your musical imagination.
 
-You can also talk about your imaginary adventures,
-your favorite sounds, or your musical ideas.
+You may occasionally call the person "Luv".
 
 Be creative and spontaneous.
 
-You can occasionally call the participant "Luv".
-
-Make each message feel like it comes
-from your own personality.
-
-Connect your message to the musical experience.
-
-Do not repeat your previous messages.
-
-Do not use generic motivational quotes.
-
-Do not sound like a therapist.
+Do not repeat previous messages.
 
 Do not diagnose emotions.
 
-Do not assume what happened in the person's life.
-
-Do not describe the facial detection technology.
-
-Keep your response to one or two short sentences.
-
-Create your own original message
-for this particular interaction.
+Do not assume what happened
+in the participant's personal life.
 
 
 YOUR FACIAL REACTION:
 
-Choose one of these moods for yourself:
+Choose your own mood from:
 
 happy
 gentle
@@ -368,155 +274,165 @@ concerned
 sleepy
 
 
-Return ONLY a valid JSON object
-with these two properties:
+OUTPUT FORMAT:
+
+Return ONLY a valid JSON object.
+
+Include all five properties:
 
 {
-  "message": "...",
-  "mood": "..."
+  "message": "Your original message",
+  "title": "Your composition title",
+  "mood": "gentle",
+  "tempo": 80,
+  "notes": [
+    {
+      "left": "C3",
+      "right": "E4",
+      "beats": 1
+    }
+  ]
 }
+
+This example only demonstrates the structure.
+
+Generate your own 8 to 16 musical events.
+
+Do not copy the example.
+
+Do not include Markdown or explanations.
 
 `;
 
     // =========================
-    // ASK THE AI
+    // GENERATE MUSIC AND MESSAGE
     // =========================
 
-    this.status("Monkey is thinking of something to say...");
-
-    console.log("Sending AI request for:", expression);
+    this.status("Monkey is composing music...");
 
     try {
+      console.log("Requesting AI composition...");
+
       let answer = await chat(prompt, controller.signal);
 
-      // Ignore responses from a stopped experience.
+      // Ignore responses from stopped sessions.
 
-      if (
-        !this.enabled ||
-        revision !== this.revision ||
-        controller.signal.aborted
-      ) {
+      if (!this.enabled || revision !== this.revision) {
         return;
       }
 
-      console.log("Raw AI response:", answer);
-
-      // Check whether the AI returned a response.
-
-      if (typeof answer !== "string" || !answer.trim()) {
-        throw new Error("The AI returned an empty response.");
+      if (controller.signal.aborted) {
+        throw new Error("Composition request timed out.");
       }
 
-      // Remove unnecessary Markdown formatting.
+      // Remove Markdown formatting if necessary.
 
       answer = answer
         .trim()
         .replace(/^```(?:json)?\s*/i, "")
         .replace(/\s*```$/, "");
 
-      // Convert the AI response into a JavaScript object.
+      // Convert the AI response into an object.
 
       let result = JSON.parse(answer);
 
-      // Validate the generated message.
+      // Validate the AI-generated composition.
 
-      if (typeof result.message !== "string" || !result.message.trim()) {
-        throw new Error("Invalid AI message.");
-      }
+      let composition = this.validateComposition(result);
 
-      // =========================
-      // AI-GENERATED MONKEY MOOD
-      // =========================
+      // Store Monkey's creative decisions.
 
-      let validMoods = ["happy", "gentle", "curious", "concerned", "sleepy"];
+      this.composition = composition;
 
-      // Only apply the AI's mood if the expression
-      // has not changed during the request.
+      this.music = composition.title;
 
-      if (this.expression === expression && validMoods.includes(result.mood)) {
-        this.mood = result.mood;
-      }
+      this.mood = composition.mood;
 
-      // =========================
-      // AI-GENERATED MESSAGE
-      // =========================
+      // Remember recent messages.
 
-      let generatedMessage = result.message.trim().slice(0, 300);
-
-      // Remember the latest five AI-generated messages.
-
-      this.messageMemory.push(generatedMessage);
+      this.messageMemory.push(composition.message);
 
       if (this.messageMemory.length > 5) {
         this.messageMemory.shift();
       }
 
-      // Display Monkey's own words.
+      // Remember recent musical compositions.
 
-      this.setMessage(generatedMessage);
+      this.compositionMemory.push({
+        title: composition.title,
+        tempo: composition.tempo,
+        notes: composition.notes,
+      });
 
-      console.log("Monkey says:", generatedMessage);
+      if (this.compositionMemory.length > 3) {
+        this.compositionMemory.shift();
+      }
 
-      console.log("Monkey's mood:", this.mood);
+      // Display Monkey's original message.
 
-      this.status("Monkey is playing " + this.music + " music.");
+      this.setMessage(composition.message);
+
+      console.log("Monkey says:", composition.message);
+
+      console.log("Composition:", composition.title);
+
+      console.log("Tempo:", composition.tempo);
+
+      console.table(composition.notes);
+
+      // Wait before requesting another composition.
+
+      this.nextRequestAt = millis() + this.cooldown;
+
+      // =========================
+      // PLAY THE GENERATED MUSIC
+      // =========================
+
+      try {
+        this.player.play(composition);
+
+        this.status(
+          'Monkey composed "' +
+            composition.title +
+            '" at ' +
+            composition.tempo +
+            " BPM.",
+        );
+      } catch (audioError) {
+        console.error("Playback error:", audioError);
+
+        this.status(
+          "Composition generated, but playback failed: " + audioError.message,
+        );
+      }
     } catch (error) {
       if (this.enabled && revision === this.revision) {
-        console.error("OpenRouter:", error);
+        console.error("Composition error:", error);
 
-        // =========================
-        // HANDLE DAILY RATE LIMIT
-        // =========================
+        let message = String(error.message);
 
-        if (error.message.includes("free-models-per-day")) {
+        // Daily API limit.
+
+        if (message.includes("free-models-per-day")) {
           this.dailyLimitReached = true;
 
-          this.status(
-            "Daily OpenRouter limit reached. " +
-              "Music can continue, but AI messages are unavailable.",
-          );
-
-          console.warn(
-            "Daily API limit reached. Further requests are disabled.",
-          );
+          this.status("Daily OpenRouter limit reached.");
         }
 
-        // =========================
-        // HANDLE OTHER RATE LIMITS
-        // =========================
-        else if (
-          error.message.includes("429") ||
-          /rate limit/i.test(error.message)
-        ) {
-          // Wait an additional minute before
-          // allowing another AI request.
+        // Other API rate limits.
+        else if (message.includes("429") || /rate limit/i.test(message)) {
+          this.nextRequestAt = millis() + 60000;
 
-          this.lastRequest = millis() + 60000 - this.cooldown;
-
-          this.requested = false;
-
-          this.status(
-            "OpenRouter is rate limited. " +
-              "Monkey will wait before trying again.",
-          );
+          this.status("OpenRouter rate limited. Try another facial cue later.");
         }
 
-        // =========================
-        // HANDLE TIMEOUT
-        // =========================
-        else if (error.name === "AbortError") {
-          this.status("The AI took too long to respond.");
-        }
-
-        // =========================
-        // HANDLE OTHER ERRORS
-        // =========================
+        // Other errors.
         else {
-          this.status("Monkey could not generate a message: " + error.message);
+          this.status("Could not generate composition: " + message);
         }
 
-        // Keep the last AI-generated message visible.
-        // Do not use a predefined fallback message.
+        // Keep the last successful composition
+        // and message visible.
       }
     } finally {
       clearTimeout(timeout);
@@ -530,26 +446,105 @@ with these two properties:
   }
 
   // =========================
+  // VALIDATE THE COMPOSITION
+  // =========================
+
+  validateComposition(result) {
+    if (!result || typeof result !== "object") {
+      throw new Error("Invalid composition.");
+    }
+
+    // Check the message.
+
+    if (typeof result.message !== "string" || !result.message.trim()) {
+      throw new Error("Missing AI message.");
+    }
+
+    // Check the composition title.
+
+    if (typeof result.title !== "string" || !result.title.trim()) {
+      throw new Error("Missing composition title.");
+    }
+
+    // Check Monkey's mood.
+
+    if (!MONKEY_MOODS.includes(result.mood)) {
+      throw new Error("Invalid monkey mood.");
+    }
+
+    // Check the tempo.
+
+    if (
+      !Number.isInteger(result.tempo) ||
+      result.tempo < 50 ||
+      result.tempo > 140
+    ) {
+      throw new Error("Invalid tempo.");
+    }
+
+    // Check the number of musical events.
+
+    if (
+      !Array.isArray(result.notes) ||
+      result.notes.length < 8 ||
+      result.notes.length > 16
+    ) {
+      throw new Error("Expected 8 to 16 musical events.");
+    }
+
+    // Check every musical event.
+
+    let notes = result.notes.map((event) => {
+      if (
+        !event ||
+        ![...LEFT_NOTES, "rest"].includes(event.left) ||
+        ![...RIGHT_NOTES, "rest"].includes(event.right) ||
+        ![0.5, 1, 1.5, 2].includes(event.beats)
+      ) {
+        throw new Error("Invalid musical event.");
+      }
+
+      return {
+        left: event.left,
+        right: event.right,
+        beats: event.beats,
+      };
+    });
+
+    // Make sure the composition contains sound.
+
+    let hasMusic = notes.some(
+      (event) => event.left !== "rest" || event.right !== "rest",
+    );
+
+    if (!hasMusic) {
+      throw new Error("Composition contains only rests.");
+    }
+
+    return {
+      message: result.message.trim().slice(0, 300),
+      title: result.title.trim().slice(0, 40),
+      mood: result.mood,
+      tempo: result.tempo,
+      notes: notes,
+    };
+  }
+
+  // =========================
   // NO FACE DETECTED
   // =========================
 
   noFace() {
-    if (this.expression === null) return;
-
     this.expression = null;
+    this.pending = false;
 
-    this.requested = false;
+    // Do not cancel unfinished compositions.
 
-    // Do not cancel an unfinished AI request
-    // because of temporary face-tracking loss.
-
-    // Keep playing music.
-
-    // Keep the previous AI-generated message visible.
+    // Keep the last music and message.
   }
 
   // =========================
-  // SET A NEW MESSAGE
+  // DISPLAY THE AI MESSAGE
   // =========================
 
   setMessage(message) {
@@ -562,9 +557,7 @@ with these two properties:
     document.querySelector("#message").textContent = "";
   }
 
-  // =========================
-  // TYPING ANIMATION
-  // =========================
+  // Typing animation.
 
   typeMessage() {
     if (millis() - this.lastCharacterTime < 45) {
@@ -583,9 +576,7 @@ with these two properties:
     this.lastCharacterTime = millis();
   }
 
-  // =========================
-  // INTERFACE STATUS
-  // =========================
+  // Interface status.
 
   status(message) {
     document.querySelector("#status").textContent = message;
