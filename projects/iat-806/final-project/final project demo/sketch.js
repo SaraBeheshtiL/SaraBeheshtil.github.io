@@ -14,6 +14,7 @@ function setup() {
 }
 function draw() {
   background(0, 5);
+  //filter(BLUR, 1);
   loadPixels();
 
   for (let i = 0; i < num; i = i + 1) {

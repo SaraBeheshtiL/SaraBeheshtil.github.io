@@ -2,8 +2,8 @@ class Agent {
   constructor() {
     let anglee = random(360);
     let radius = 10 * sqrt(random(1));
-    this.x = width / 2 + radius * cos(anglee);
-    this.y = height / 2 + radius * sin(anglee);
+    this.x = width / 2 + radius * cos(anglee); // initial position of the agent on camvas
+    this.y = height / 2 + radius * sin(anglee); // same
     this.r = 0.5;
 
     this.heading = random(360); // this is the degree or the direction of the agent movement
@@ -27,22 +27,9 @@ class Agent {
     this.x = (this.x + this.velx + width) % width; // movement in x direction // adding % makes the agent get back when it reaches the horizontal wall
     this.y = (this.y + this.vely + height) % height; // movement in y direction // same in vertical walls
 
-    this.getSensorPos(this.rSensorPos, this.heading + this.sensorAngle);
-    this.getSensorPos(this.lSensorPos, this.heading - this.sensorAngle);
-    this.getSensorPos(this.fSensorPos, this.heading);
-
-    // this.rSensorPos.x = //position of the right sensor
-    //   this.x + this.sensorMag * cos(this.heading + this.sensorAngle);
-    // this.rSensorPos.y =
-    //   this.y + this.sensorMag * sin(this.heading + this.sensorAngle);
-
-    // this.lSensorPos.x = // position of the left sensor
-    //   this.x + this.sensorMag * cos(this.heading - this.sensorAngle);
-    // this.lSensorPos.y =
-    //   this.y + this.sensorMag * sin(this.heading - this.sensorAngle);
-
-    // this.fSensorPos.x = this.x + this.sensorMag * cos(this.heading); // position of rhe front sensor
-    // this.fSensorPos.y = this.y + this.sensorMag * sin(this.heading);
+    this.getSensorPos(this.rSensorPos, this.heading + this.sensorAngle); // this function helps to get the position of the right sensor
+    this.getSensorPos(this.lSensorPos, this.heading - this.sensorAngle); //for left sensor
+    this.getSensorPos(this.fSensorPos, this.heading); // & for front sensor
 
     let index, r, l, f; // defining these three variables to help identify the pixels which the sensors are located on canvas
     index = // the pixel in which the righet sensor is located
