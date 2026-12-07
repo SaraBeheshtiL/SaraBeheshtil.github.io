@@ -50,7 +50,7 @@ function gotHands(results) {
 
 function draw() {
   background(0);
-  image(video, 0, 0);
+  //image(video, 0, 0);
   let target = {
     x: 0,
     y: 0,
@@ -64,8 +64,10 @@ function draw() {
     // then change the target to be the index finger tip
     target = { x: fingerX, y: fingerY };
     noStroke();
-    fill(255, 255, 0);
+    fill("orange");
     circle(target.x, target.y, 20);
+    // Check for a pinch
+    pinchEscape(fingerX, fingerY, thumbX, thumbY);
   }
 
   for (let c of creatures) {
@@ -78,9 +80,9 @@ function draw() {
   text("move your finger· Pinch to scare them", 10, 20);
 }
 
-function escape() {
+function pinchEscape(fingerX, fingerY, thumbX, thumbY) {
   for (let c of creatures) {
-    if (dist(fingerX, fingerY, thumbX, thumbY) < 50) {
+    if (dist(fingerX, fingerY, thumbX, thumbY) < 20) {
       c.state = STATES.fleeing;
     }
   }
