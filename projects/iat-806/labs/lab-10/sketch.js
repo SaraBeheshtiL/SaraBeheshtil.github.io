@@ -27,6 +27,9 @@ let handPose;
 let video;
 let hands = [];
 
+/// using an image for my target
+let targetImage;
+
 async function setup() {
   let canvas = createCanvas(640, 480);
   canvas.parent("sketch-holder"); // put the canvas inside <div id="sketch-holder">
@@ -36,6 +39,7 @@ async function setup() {
   // Load the HandPose model.
   handPose = await ml5.handPose();
   handPose.detectStart(video, gotHands);
+  targetImage = await loadImage("ball.png"); // Load your target image
 
   for (let i = 0; i < 30; i++) {
     creatures.push(
@@ -63,9 +67,7 @@ function draw() {
     let thumbY = hands[0].thumb_tip.y;
     // then change the target to be the index finger tip
     target = { x: fingerX, y: fingerY };
-    noStroke();
-    fill("orange");
-    circle(target.x, target.y, 20);
+    image(targetImage, fingerX, fingerY, 50, 50);
     // Check for a pinch
     pinchEscape(fingerX, fingerY, thumbX, thumbY);
   }
