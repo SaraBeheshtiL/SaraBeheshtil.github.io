@@ -16,10 +16,12 @@ class Personality {
   constructor(color, fleeSpeed) {
     this.color = color;
     this.fleeSpeed = fleeSpeed;
+    this.canDance = false;
   }
 
   // every personality writes its own chase()
   chase(creature, target) {}
+  dance(creature, target) {}
 
   // run straight away from the target.
   // A personality can use this one, or write its own flee().
@@ -32,13 +34,13 @@ class Personality {
 
 class Brave extends Personality {
   constructor() {
-    super([255, 200, 0], 2); // yellow, flees slowly
+    super([255, 200, 0], 3); // yellow, flees at a medium speed
   }
 
   // comes at you fast
   chase(creature, target) {
-    creature.x = lerp(creature.x, target.x, 0.05);
-    creature.y = lerp(creature.y, target.y, 0.05);
+    creature.x = lerp(creature.x, target.x, 0.03);
+    creature.y = lerp(creature.y, target.y, 0.03);
   }
 }
 
@@ -54,7 +56,23 @@ class Timid extends Personality {
   }
 }
 
+class Bubbly extends Personality {
+  constructor() {
+    super([255, 20, 147], 2); // Bright pink, flees at a slow speed
+    this.canDance = true;
+  }
+
+  // comes at you in a bouncy way
+  chase(creature, target) {
+    creature.x = lerp(creature.x, target.x, 0.05);
+    creature.y = lerp(creature.y, target.y, 0.05);
+  }
+  dance(creature, target) {
+    creature.rotation += 0.2;
+  }
+}
+
 // the only place that lists every personality
 function randomPersonality() {
-  return random([new Brave(), new Timid()]);
+  return random([new Brave(), new Timid(), new Bubbly()]);
 }

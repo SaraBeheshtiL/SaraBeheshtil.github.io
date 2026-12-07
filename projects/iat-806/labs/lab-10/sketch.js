@@ -17,48 +17,70 @@ const STATES = {
   wandering: "wandering",
   chasing: "chasing",
   fleeing: "fleeing",
+  dancing: "dancing",
 };
 
 let creatures = [];
-let enemy;
 
-function setup() {
-  let canvas = createCanvas(600, 400);
+/// Adding handpose as the target for the creatures to chase
+let handPose;
+let video;
+let hands = [];
+
+async function setup() {
+  let canvas = createCanvas(640, 480);
   canvas.parent("sketch-holder"); // put the canvas inside <div id="sketch-holder">
+  video = createCapture(VIDEO);
+  video.size(640, 480);
+  video.hide();
+  // Load the HandPose model.
+  handPose = await ml5.handPose();
+  handPose.detectStart(video, gotHands);
 
-  enemy = new Ball();
-  for (let i = 0; i < 20; i++) {
+  for (let i = 0; i < 30; i++) {
     creatures.push(
       new Creature(random(width), random(height), randomPersonality()),
     );
   }
 }
 
-function draw() {
-  background(240);
+function gotHands(results) {
+  hands = results;
+}
 
-  // what do the creatures react to? Pick one:
-  let target = { x: mouseX, y: mouseY }; // the mouse
-  // let target = { x: enemy.x, y: enemy.y }; // the red ball
+function draw() {
+  background(0);
+  image(video, 0, 0);
+  let target = {
+    x: 0,
+    y: 0,
+  };
+  if (hands.length > 0) {
+    // Get the index finger tip coordinates of the first hand.
+    let fingerX = hands[0].index_finger_tip.x;
+    let fingerY = hands[0].index_finger_tip.y;
+    let thumbX = hands[0].thumb_tip.x; // I want to get the thumb tip coordinates as well for the pinch gesture
+    let thumbY = hands[0].thumb_tip.y;
+    // then change the target to be the index finger tip
+    target = { x: fingerX, y: fingerY };
+    noStroke();
+    fill(255, 255, 0);
+    circle(target.x, target.y, 20);
+  }
 
   for (let c of creatures) {
     c.update(target);
     c.show(target);
   }
-
-  // the red ball. Uncomment to see it.
-  // enemy.move();
-  // enemy.show();
-
   noStroke();
-  fill(0);
+  fill(255);
   textSize(12);
-  text("move the mouse near them · click to scare them", 10, 20);
+  text("move your finger· Pinch to scare them", 10, 20);
 }
 
-function mousePressed() {
+function escape() {
   for (let c of creatures) {
-    if (dist(c.x, c.y, mouseX, mouseY) < 150) {
+    if (dist(fingerX, fingerY, thumbX, thumbY) < 50) {
       c.state = STATES.fleeing;
     }
   }
@@ -70,6 +92,7 @@ class Creature {
     this.y = y;
     this.personality = personality; // a Brave, a Timid, ... from personalities.js
     this.state = STATES.wandering;
+    this.rotation = 0; // this the the rotation angle of creatures
   }
 
   update(target) {
@@ -84,9 +107,20 @@ class Creature {
         break;
 
       case STATES.chasing:
-        this.personality.chase(this, target); // ask the personality
+        this.personality.chase(this, target);
         if (d > 150) {
           this.state = STATES.wandering;
+        } else if (d < 40 && this.personality.canDance) {
+          // Begin dancing while facing the target
+          this.rotation = atan2(target.y - this.y, target.x - this.x);
+          this.state = STATES.dancing;
+        }
+        break;
+
+      case STATES.dancing:
+        this.personality.dance(this, target);
+        if (d > 50) {
+          this.state = STATES.chasing;
         }
         break;
 
@@ -110,41 +144,49 @@ class Creature {
   }
 
   show(target) {
+    push();
+    translate(this.x, this.y);
     stroke(0);
     strokeWeight(1);
-    if (this.state === STATES.fleeing) {
-      fill(255, 90, 90);
-    } else {
-      fill(this.personality.color);
-    }
-    circle(this.x, this.y, 30);
-
-    // the eye looks at the target
     let angle = atan2(target.y - this.y, target.x - this.x);
-    fill(255);
-    circle(this.x + cos(angle) * 6, this.y + sin(angle) * 6, 12);
-    fill(0);
-    circle(this.x + cos(angle) * 8, this.y + sin(angle) * 8, 5);
-  }
-}
 
-// a red ball that jitters around on its own
-class Ball {
-  constructor() {
-    this.x = width / 2;
-    this.y = height / 2;
-  }
+    if (this.state === STATES.dancing) {
+      // Rotate the entire two-eyed face
+      rotate(this.rotation);
+      // Body
+      fill(this.personality.color);
+      circle(0, 0, 30);
+      // Two eyes
+      fill(255);
+      circle(-8, -4, 12);
+      circle(8, -4, 12);
+      // Two pupils
+      fill(0);
+      circle(-6, -4, 5);
+      circle(6, -4, 5);
+      //a smily lip
+      fill(0);
+      strokeWeight(2);
+      arc(0, 8, 10, 3, 0, PI);
+    } else {
+      // Face the target
+      rotate(angle);
+      // Body
+      if (this.state === STATES.fleeing) {
+        fill(0);
+      } else {
+        fill(this.personality.color);
+      }
 
-  move() {
-    this.x += random(-5, 5);
-    this.y += random(-5, 5);
-    this.x = constrain(this.x, 0, width);
-    this.y = constrain(this.y, 0, height);
-  }
+      circle(0, 0, 30);
+      // One eye
+      fill(255);
+      circle(6, 0, 12);
+      // Pupil
+      fill(0);
+      circle(8, 0, 5);
+    }
 
-  show() {
-    noStroke();
-    fill("red");
-    circle(this.x, this.y, 25);
+    pop();
   }
 }
