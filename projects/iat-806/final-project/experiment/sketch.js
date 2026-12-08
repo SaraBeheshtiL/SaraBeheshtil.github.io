@@ -15,7 +15,7 @@ let trustDuration = 8;
 let memoryLayer;
 
 /// growth
-let growthDuration = 60000; // 60 seconds
+let growthDuration = 120000; // 60 seconds
 let growthStartTime;
 let cameraStarted = false;
 
