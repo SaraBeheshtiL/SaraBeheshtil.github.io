@@ -83,8 +83,10 @@ function draw() {
 }
 
 function pinchEscape(fingerX, fingerY, thumbX, thumbY) {
-  for (let c of creatures) {
-    if (dist(fingerX, fingerY, thumbX, thumbY) < 20) {
+  let isPinching = dist(fingerX, fingerY, thumbX, thumbY) < 30;
+
+  if (isPinching) {
+    for (let c of creatures) {
       c.state = STATES.fleeing;
     }
   }

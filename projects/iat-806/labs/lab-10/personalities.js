@@ -34,7 +34,7 @@ class Personality {
 
 class Brave extends Personality {
   constructor() {
-    super([255, 200, 0], 3); // yellow, flees at a medium speed
+    super([255, 200, 0], 5); // yellow, flees at a medium speed
   }
 
   // comes at you fast
@@ -46,7 +46,7 @@ class Brave extends Personality {
 
 class Timid extends Personality {
   constructor() {
-    super([140, 190, 255], 5); // blue, flees fast
+    super([140, 190, 255], 8); // blue, flees fast
   }
 
   // comes at you slowly
@@ -58,7 +58,7 @@ class Timid extends Personality {
 
 class Bubbly extends Personality {
   constructor() {
-    super([255, 20, 147], 2); // Bright pink, flees at a slow speed
+    super([255, 20, 147], 5); // Bright pink, flees at a slow speed
     this.canDance = true;
   }
 
