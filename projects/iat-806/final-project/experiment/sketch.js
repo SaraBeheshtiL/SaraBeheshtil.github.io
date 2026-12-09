@@ -226,13 +226,10 @@ function renderOrganism() {
 ///////////////////////////////////////////////////////////
 function storeMemory() {
   let dt = min(deltaTime / 1000, 0.1);
-
   for (let i = 0; i < bodyMask.length; i++) {
     if (bodyMask[i] === 1) {
       let experience = 1 - trust;
-
       memoryLayer[i] += experience * dt * 0.2;
-
       memoryLayer[i] = constrain(memoryLayer[i], 0, 1);
     }
   }

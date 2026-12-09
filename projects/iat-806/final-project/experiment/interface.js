@@ -17,7 +17,9 @@ function initializeInterface() {
     changeEnvironmentState(environmentStates.NOURISHMENT);
     startMusic();
   });
-
+  document
+    .getElementById("fullscreen-button")
+    .addEventListener("click", toggleFullscreen);
   updateInterface();
 }
 ////////////////////////////////////////////////
@@ -57,5 +59,15 @@ function updateInterface() {
       description.textContent =
         "Bring your thumb and index finger together to offer nourishment.";
       break;
+  }
+}
+//////
+function toggleFullscreen() {
+  let container = document.getElementById("sketch-holder");
+
+  if (!document.fullscreenElement) {
+    container.requestFullscreen().catch(console.error);
+  } else {
+    document.exitFullscreen().catch(console.error);
   }
 }

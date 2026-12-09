@@ -124,3 +124,48 @@ body.organism-page {
   accent-color: #c5a334;
   width: 100px;
 }
+.organism-page #sketch-holder {
+  position: relative;
+}
+
+#fullscreen-button {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 10;
+
+  background: rgba(0, 0, 0, 0.5);
+  color: #e8c51b;
+  border: 1px solid #555;
+  border-radius: 5px;
+
+  width: 36px;
+  height: 36px;
+  font-size: 22px;
+  cursor: pointer;
+}
+
+#fullscreen-button:hover {
+  background: #30382b;
+}
+
+/* Fullscreen container */
+
+#sketch-holder:fullscreen {
+  width: 100vw;
+  height: 100vh;
+  background: black;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Enlarge canvas while preserving aspect ratio */
+
+#sketch-holder:fullscreen canvas {
+  width: min(100vw, 133.333vh) !important;
+  height: auto !important;
+  max-height: 100vh;
+  object-fit: contain;
+}
