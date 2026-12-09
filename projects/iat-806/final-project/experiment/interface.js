@@ -48,19 +48,16 @@ function updateInterface() {
     case environmentStates.INDEPENDENT:
       description.textContent =
         "Observe the organism as it grows independently.";
-
       break;
 
     case environmentStates.HUMAN_ENCOUNTER:
       description.textContent =
         "Enter its environment. Remain still and allow it to become familiar with your presence.";
-
       break;
 
     case environmentStates.NOURISHMENT:
       description.textContent =
         "Bring your thumb and index finger together to offer nourishment.";
-
       break;
   }
 }
