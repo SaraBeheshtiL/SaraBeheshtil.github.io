@@ -139,9 +139,12 @@ function startDetection() {
 }
 ////////////////////////////////////////////////
 function stopDetection() {
+  if (encounterMemory.active) {
+    endEncounter();
+  }
+
   let previousDetection = activeDetection;
   activeDetection = null;
-
   switch (previousDetection) {
     case "body":
       bodySegmentation.detectStop();
@@ -364,12 +367,9 @@ function draw() {
   let t3 = performance.now();
 
   updateBehavior();
-
   agentsSensingFood = 0;
-
   for (let i = 0; i < agents.length; i++) {
     agents[i].update();
-
     if (agents[i].sensesFood) {
       agentsSensingFood++;
     }
@@ -379,6 +379,7 @@ function draw() {
     consumeFood();
     removeDepletedFood();
   }
+
   updateOrganismState();
   let t4 = performance.now();
 
@@ -630,18 +631,13 @@ function updateTrust() {
       combinedPixels++;
     }
   }
-
   movement = changedPixels / max(1, combinedPixels);
-
   personPresent = occupiedPixels > width * height * 0.005;
 
   // Time since the previous segmentation
   let now = millis();
-
   let dt = lastMaskTime === 0 ? 0 : min((now - lastMaskTime) / 1000, 0.5);
-
   lastMaskTime = now;
-
   if (!personPresent) {
     // Prepare for the next visitor
     trust = 0;
@@ -652,8 +648,8 @@ function updateTrust() {
     // Movement makes the organism defensive again
     trust -= dt * 0.8;
   }
-
   trust = constrain(trust, 0, 1);
+  updateEncounterMemory(dt); //the memory system receives updated movement and trust information from the body segmentation model.
 }
 //////////////////////////////////////////
 ////////////////////////////////////////////////
