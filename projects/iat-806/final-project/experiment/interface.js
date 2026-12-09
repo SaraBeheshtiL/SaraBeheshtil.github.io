@@ -20,9 +20,7 @@ function initializeInterface() {
 
   updateInterface();
 }
-
 ////////////////////////////////////////////////
-
 function updateInterface() {
   let independentButton = document.getElementById("independent-button");
   let humanButton = document.getElementById("human-button");
