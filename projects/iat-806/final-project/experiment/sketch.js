@@ -188,6 +188,13 @@ function renderOrganism() {
   let chemicalPixels = chemicalLayer.pixels;
   let humanEncounter = environmentState === environmentStates.HUMAN_ENCOUNTER;
   let pulse = getVisualPulse();
+  let brightness = (visual.brightness * pulse) / 255;
+  let baseR = visual.r;
+  let baseG = visual.g;
+  let baseB = visual.b;
+  let differenceR = 180 - baseR;
+  let differenceG = 55 - baseG;
+  let differenceB = 85 - baseB;
   for (let i = 0; i < bodyMask.length; i++) {
     let index = i * 4;
     let chemical = chemicalPixels[index];
@@ -198,11 +205,11 @@ function renderOrganism() {
       chemicalPixels[index + 2] = chemical;
     }
 
-    let intensity = (chemical / 255) * visual.brightness * pulse;
+    let intensity = chemical * brightness;
     let memory = memoryLayer[i];
-    let r = lerp(visual.r, 180, memory);
-    let g = lerp(visual.g, 55, memory);
-    let b = lerp(visual.b, 85, memory);
+    let r = baseR + differenceR * memory;
+    let g = baseG + differenceG * memory;
+    let b = baseB + differenceB * memory;
 
     pixels[index] = r * intensity;
     pixels[index + 1] = g * intensity;
