@@ -68,6 +68,8 @@ async function setup() {
   memoryLayer = new Float32Array(width * height);
   //// a food layer /////
   foodLayer = new Float32Array(width * height);
+  ///structuram memory initialization ///// the same position (x,y), can have different chemical, visual memory and structural memroy values.
+  structuralMemoryLayer = new Float32Array(width * height);
 
   // Music
   music = new Audio("music/ing - Mahan Farzad.mp3");
@@ -168,7 +170,6 @@ function stopDetection() {
 ////////////////////////////////////////////////////
 /////Stopping detection and stopping the camera are two different actions.
 //////This distinction allows us to switch between BodyPix and HandPose without restarting the webcam.
-
 function stopCamera() {
   cameraStarted = false;
   cameraReady = false;
@@ -408,6 +409,9 @@ function draw() {
   if (debugOrganism) {
     displayOrganismState();
   }
+  if (debugMemory) {
+    displayMemory();
+  }
 }
 
 ///////////////////////////////////
@@ -509,9 +513,11 @@ class Agent {
     // Repulsion from human presence
     let human = bodyMask[position];
     let memory = memoryLayer[position];
-    let sensitivity = behavior.humanSensitivity + memory * 200;
+    let sensitivity =
+      (behavior.humanSensitivity + memory * 200) * getTraumaSensitivity();
     let repulsion = human * sensitivity * (1 - trust);
-    return chemical + foodAttraction - repulsion;
+    let structuralAvoidance = getStructuralAvoidance(position);
+    return chemical + foodAttraction - repulsion - structuralAvoidance;
   }
 
   update() {
@@ -566,15 +572,20 @@ class Agent {
   }
 
   deposit() {
-    let x = floor(this.x);
-    let y = floor(this.y);
+    let x = Math.floor(this.x);
+    let y = Math.floor(this.y);
     let position = y * width + x;
     let human = bodyMask[position];
     let amount = behavior.depositAmount;
+
     if (human === 1) {
-      amount = amount * trust;
+      amount *= trust;
     }
+
+    amount *= getStructuralDeposition(position);
+
     if (amount > 0) {
+      //The organism reinforces its network differently depending on its previous experiences.
       chemicalLayer.fill(255, amount);
       chemicalLayer.circle(this.x, this.y, this.r * 2);
     }
@@ -643,13 +654,14 @@ function updateTrust() {
     trust = 0;
   } else if (movement < 0.04) {
     // The human is standing relatively still
-    trust += dt / trustDuration;
+    trust += dt / getTrustDuration();
   } else {
     // Movement makes the organism defensive again
     trust -= dt * 0.8;
   }
   trust = constrain(trust, 0, 1);
   updateEncounterMemory(dt); //the memory system receives updated movement and trust information from the body segmentation model.
+  storeStructuralMemory(dt); //structural memory updates whenever new body segmentation information becomes available.
 }
 //////////////////////////////////////////
 ////////////////////////////////////////////////

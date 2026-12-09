@@ -189,10 +189,10 @@ function getAdaptationRate() {
       return 5;
 
     case organismStates.CAUTIOUS:
-      return 0.8;
+      return 0.8 * getRecoveryMultiplier();
 
     case organismStates.TRUSTING:
-      return 0.5;
+      return 0.5 * getRecoveryMultiplier();
 
     case organismStates.FORAGING:
       return 2;
@@ -204,7 +204,7 @@ function getAdaptationRate() {
       return 6;
 
     case organismStates.EXPLORING:
-      return 1;
+      return 1 * getRecoveryMultiplier();
 
     default:
       return 2;

@@ -18,6 +18,65 @@ let encounterMemory = {
   positiveExperience: 0,
 };
 
+//// I am adding structurammemorylayer so that the shape and growth of the organism can change after encounters and recovery from them ///// like a real organism
+let structuralMemoryLayer;
+let structuralMemorySettings = {
+  learningRate: 0.15,
+  healingRate: 0.05,
+  avoidanceStrength: 100,
+  depositionReduction: 0.7,
+};
+
+/////// debuggind function
+let debugMemory = true;
+function displayMemory() {
+  push();
+  noStroke();
+  fill(255);
+  textSize(14);
+  let x = width - 230;
+  let y = 25;
+  text("Encounters: " + inheritedMemory.encounters, x, y);
+  text("Trauma: " + inheritedMemory.trauma.toFixed(2), x, y + 20);
+  text(
+    "Positive memory: " + inheritedMemory.positiveExperience.toFixed(2),
+    x,
+    y + 40,
+  );
+  text("Trust duration: " + getTrustDuration().toFixed(1) + "s", x, y + 60);
+  text(
+    "Current encounter: " + encounterMemory.duration.toFixed(1) + "s",
+    x,
+    y + 80,
+  );
+  pop();
+}
+
+//// debugging fir structural memory ///
+let debugStructuralMemory = false;
+
+function displayStructuralMemory() {
+  push();
+
+  noStroke();
+
+  for (let y = 0; y < height; y += 4) {
+    for (let x = 0; x < width; x += 4) {
+      let position = y * width + x;
+
+      let memory = structuralMemoryLayer[position];
+
+      if (memory > 0.01) {
+        fill(80, 150, 255, memory * 255);
+
+        rect(x, y, 4, 4);
+      }
+    }
+  }
+
+  pop();
+}
+
 //// calculating the begining of an ancounter ////
 function beginEncounter() {
   // in fact every new encounter begins with an empty temperory memory
@@ -93,4 +152,55 @@ function getTrustDuration() {
   let positiveInfluence = inheritedMemory.positiveExperience * 0.3;
   let duration = trustDuration * (1 + traumaInfluence - positiveInfluence);
   return Math.max(2, duration);
+}
+
+//// building a function that makes inherited trauma influence defensive sensitivity ////
+function getTraumaSensitivity() {
+  return 1 + inheritedMemory.trauma * 1.5; // this will give us a number between 1 to 2.5 which we use for defensive sensitivity
+}
+
+///get a recovery rate based on trauma and the organism negative history
+///its recovery becomes increasingly slow depending on its history.
+function getRecoveryMultiplier() {
+  return 1 / (1 + inheritedMemory.trauma * 2);
+}
+
+/////storing structural memory ///////
+// this way I can modify structural memory in locations occupied by the human figure right now....
+function storeStructuralMemory(dt) {
+  if (!personPresent) {
+    return;
+  }
+  let negativeExperience = 0;
+  let positiveExperience = 0;
+  if (movement >= 0.04) {
+    negativeExperience = movement * (1 - trust);
+  } else {
+    positiveExperience = trust;
+  }
+  for (let i = 0; i < bodyMask.length; i++) {
+    if (bodyMask[i] === 1) {
+      //structural memory increases during disruptive movement and decreases during safe, trusting interactions.
+      structuralMemoryLayer[i] +=
+        negativeExperience * structuralMemorySettings.learningRate * dt;
+      structuralMemoryLayer[i] -=
+        positiveExperience * structuralMemorySettings.healingRate * dt;
+      structuralMemoryLayer[i] = constrain(structuralMemoryLayer[i], 0, 1);
+    }
+  }
+}
+
+//// this function helps make memory influence agent movement ////
+// it returns a penalty between 0 and 100 based on the structural memory of a specific position
+function getStructuralAvoidance(position) {
+  let structuralMemory = structuralMemoryLayer[position];
+  return structuralMemory * structuralMemorySettings.avoidanceStrength;
+}
+
+////this function gives a variable (deposition variable) which will be between 0 & 1 and the stringer the structural memory of a position is, the less this value is
+function getStructuralDeposition(position) {
+  let structuralMemory = structuralMemoryLayer[position];
+  let reduction =
+    structuralMemory * structuralMemorySettings.depositionReduction;
+  return 1 - reduction;
 }
