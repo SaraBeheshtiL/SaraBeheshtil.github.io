@@ -29,15 +29,11 @@ let foodSources = [];
 let foodLayer;
 let debugHands = true;
 
-//////// Variables related to the music ////////
-let music;
-
 /// Different environmnetal states/////
 const environmentStates = {
   INDEPENDENT: 1,
   HUMAN_ENCOUNTER: 2,
   NOURISHMENT: 3,
-  DISTURBANCE: 4,
 };
 let environmentState = environmentStates.INDEPENDENT;
 
@@ -71,10 +67,8 @@ async function setup() {
   ///structuram memory initialization ///// the same position (x,y), can have different chemical, visual memory and structural memroy values.
   structuralMemoryLayer = new Float32Array(width * height);
 
-  // Music
-  music = new Audio("music/ing - Mahan Farzad.mp3");
-  music.loop = true;
-  music.volume = 0.4;
+  // initializing music
+  initializeMusic();
 
   background(0);
 
@@ -82,11 +76,6 @@ async function setup() {
   for (let i = 0; i < num; i++) {
     agents[i] = new Agent();
   }
-
-  // Start the music
-  music.play().catch(function (error) {
-    console.log("Music error:", error);
-  });
 }
 ////////////////////////////////////////////////////
 function startCamera() {
@@ -262,6 +251,11 @@ function keyPressed() {
       changeEnvironmentState(environmentStates.DISTURBANCE);
       break;
   }
+  startMusic();
+}
+////////////////////////////
+function mousePressed() {
+  startMusic();
 }
 ///////////////////A function which is responsible for states transition //////
 function changeEnvironmentState(newState) {
@@ -273,6 +267,7 @@ function changeEnvironmentState(newState) {
   stopDetection();
   // Update the environmental state
   environmentState = newState;
+  changeMusic(environmentState);
   // Enter the new state
   if (needsCamera(environmentState)) {
     if (!cameraStarted) {
@@ -283,8 +278,6 @@ function changeEnvironmentState(newState) {
   } else {
     stopCamera();
   }
-
-  console.log("Environmental state:", environmentState);
 }
 ////////////////////////////////////////////////////////////
 // function draw() {
@@ -360,6 +353,7 @@ function draw() {
       break;
   }
   let t1 = performance.now();
+  updateMusic();
 
   chemicalLayer.loadPixels();
   let t2 = performance.now();
