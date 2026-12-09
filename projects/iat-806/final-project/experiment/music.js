@@ -54,12 +54,11 @@ function startMusic() {
     musicStarted = true;
   });
 }
-
+////////////////////////////////////////////////
 function updateMusic() {
   if (!musicStarted) {
     return;
   }
-
   let dt = deltaTime / 1000;
   let volumeChange = (musicVolume / musicTransitionDuration) * dt;
   for (let state in musicTracks) {
