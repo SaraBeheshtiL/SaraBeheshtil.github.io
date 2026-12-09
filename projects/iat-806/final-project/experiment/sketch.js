@@ -331,7 +331,7 @@ function changeEnvironmentState(newState) {
 //   displayFPS();
 // }
 function draw() {
-  updateOrganismState();
+  //updateOrganismState();
   if (!chemicalLayer || !memoryLayer) {
     return;
   }
@@ -362,14 +362,26 @@ function draw() {
 
   renderOrganism();
   let t3 = performance.now();
+
+  updateBehavior();
+
+  agentsSensingFood = 0;
+
   for (let i = 0; i < agents.length; i++) {
     agents[i].update();
+
+    if (agents[i].sensesFood) {
+      agentsSensingFood++;
+    }
   }
+  totalFeedingAgents = 0;
   if (foodSources.length > 0) {
     consumeFood();
     removeDepletedFood();
   }
+  updateOrganismState();
   let t4 = performance.now();
+
   for (let i = 0; i < agents.length; i++) {
     agents[i].deposit();
   }
@@ -392,6 +404,9 @@ function draw() {
   }
 
   displayFPS();
+  if (debugOrganism) {
+    displayOrganismState();
+  }
 }
 
 ///////////////////////////////////
@@ -470,6 +485,8 @@ class Agent {
 
     this.sensorAngle = 30; // this gives the sensor angle // if it is the front, left or right sensor
     this.sensorMag = 10; // this gives the sensor magnitude (the distance which can be sensed by the agnet)
+
+    this.sensesFood = false; //an individual agent detects food in its surroundings or not
   }
 
   getSensorValue(sensor) {
@@ -482,17 +499,26 @@ class Agent {
     let chemical = chemicalLayer.pixels[index];
 
     // Attraction toward food
-    let foodAttraction = foodLayer[position];
+    let foodAttraction = foodLayer[position] * behavior.foodSensitivity;
+    if (foodLayer[position] > 0) {
+      ///check if the original food signal is being detected
+      this.sensesFood = true;
+    }
 
     // Repulsion from human presence
     let human = bodyMask[position];
     let memory = memoryLayer[position];
-    let sensitivity = 300 + memory * 200;
+    let sensitivity = behavior.humanSensitivity + memory * 200;
     let repulsion = human * sensitivity * (1 - trust);
     return chemical + foodAttraction - repulsion;
   }
 
   update() {
+    this.sensesFood = false;
+    this.speed = behavior.speed;
+    this.rotatingAngle = behavior.rotatingAngle;
+    this.sensorAngle = behavior.sensorAngle;
+    this.sensorMag = behavior.sensorMag;
     let angle = this.heading * DEG_TO_RAD;
     this.velx = Math.cos(angle) * this.speed;
     this.vely = Math.sin(angle) * this.speed;
@@ -532,25 +558,20 @@ class Agent {
     circle(this.x, this.y, this.r * 2);
   }
 
-  // getSensorPos(sensor, angle) {
-  //   sensor.x = (this.x + this.sensorMag * cos(angle) + width) % width;
-  //   sensor.y = (this.y + this.sensorMag * sin(angle) + height) % height;
-  // }
   getSensorPos(sensor, angle) {
     let radians = angle * DEG_TO_RAD;
-
     sensor.x = (this.x + this.sensorMag * Math.cos(radians) + width) % width;
-
     sensor.y = (this.y + this.sensorMag * Math.sin(radians) + height) % height;
   }
+
   deposit() {
     let x = floor(this.x);
     let y = floor(this.y);
     let position = y * width + x;
     let human = bodyMask[position];
-    let amount = 255;
+    let amount = behavior.depositAmount;
     if (human === 1) {
-      amount = 255 * trust;
+      amount = amount * trust;
     }
     if (amount > 0) {
       chemicalLayer.fill(255, amount);
@@ -714,6 +735,8 @@ function updateFoodLayer() {
 //////////////////////////////////////
 function consumeFood() {
   let dt = Math.min(deltaTime / 1000, 0.1);
+  totalFeedingAgents = 0;
+
   for (let food of foodSources) {
     let feedingAgents = 0;
     for (let agent of agents) {
@@ -721,7 +744,7 @@ function consumeFood() {
         feedingAgents++;
       }
     }
-
+    totalFeedingAgents += feedingAgents;
     let consumed = feedingAgents * food.consumptionRate * dt;
     food.consume(consumed);
   }

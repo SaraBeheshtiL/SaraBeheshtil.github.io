@@ -98,12 +98,115 @@ const behavioralProfiles = {
   },
 };
 
+/////// targetBehavior is defined to help the gradual transition between current state and target state
+let targetBehavior = {
+  ...behavioralProfiles[organismStates.EXPLORING],
+};
+
+//////////individual agents experincing things ////
+let agentsSensingFood = 0;
+let totalFeedingAgents = 0;
+///////////////////displaying the organism states by text at tope of the screen ////////////////////
+let debugOrganism = true;
+function displayOrganismState() {
+  push();
+  noStroke();
+  fill(255);
+  textSize(10);
+  let stateName = Object.keys(organismStates).find(
+    (key) => organismStates[key] === organismState,
+  );
+  text("Organism: " + stateName, 15, 25);
+  text("Trust: " + trust.toFixed(2), 15, 45);
+  text("Sensing food: " + agentsSensingFood, 15, 65);
+  text("Feeding contacts: " + totalFeedingAgents, 15, 85);
+  text("Current speed: " + behavior.speed.toFixed(2), 15, 105);
+  text("Target speed: " + targetBehavior.speed.toFixed(2), 15, 125);
+  text("Adaptation rate: " + getAdaptationRate(), 15, 145);
+  pop();
+}
+///////////////////////////////////
+
 ///// defining a function which changes agents'behavior (organism state)
 function changeOrganismState(newState) {
   if (organismState === newState) {
     return;
   }
   organismState = newState;
-  let profile = behavioralProfiles[newState]; ///getting or retrieving the behavorial profile associated with the new state
-  behavior = { ...profile };
+  let profile = behavioralProfiles[newState];
+  targetBehavior = { ...profile };
+}
+//////////////////////human encounter behavior && Food related behavior function ////////
+function updateOrganismState() {
+  ///// human encounter state ////////
+  /// Defenisve state
+  if (environmentState === environmentStates.HUMAN_ENCOUNTER && personPresent) {
+    if (trust < 0.3) {
+      changeOrganismState(organismStates.DEFENSIVE);
+    } else if (trust < 0.7) {
+      /// Cautious State
+      changeOrganismState(organismStates.CAUTIOUS);
+    } else {
+      /// Trsuting states
+      changeOrganismState(organismStates.TRUSTING);
+    }
+    return;
+  }
+  /////// Nourishment Staet///////////
+  //// Feeding state
+  if (foodSources.length > 0 && totalFeedingAgents > 0) {
+    changeOrganismState(organismStates.FEEDING);
+    return;
+  } ////Foraging state
+  if (foodSources.length > 0 && agentsSensingFood > 0) {
+    changeOrganismState(organismStates.FORAGING);
+    return;
+  }
+  /// if there is any condition satisfied, the default state of the agents is exploring
+  changeOrganismState(organismStates.EXPLORING);
+}
+
+//////// defining a gradual updated behavior by using "lerp" ///////
+function updateBehavior() {
+  let dt = deltaTime / 1000;
+  let adaptationRate = getAdaptationRate();
+  let transitionSpeed = 1 - Math.exp(-adaptationRate * dt);
+
+  for (let property in behavior) {
+    behavior[property] = lerp(
+      behavior[property],
+      targetBehavior[property],
+      transitionSpeed,
+    );
+  }
+}
+
+/////////////////each behavioral state has a different adaptation rate///////////////////
+//transition durations for behavioral parameters, separate from your existing trust-building duration.
+function getAdaptationRate() {
+  switch (organismState) {
+    case organismStates.DEFENSIVE:
+      return 5;
+
+    case organismStates.CAUTIOUS:
+      return 0.8;
+
+    case organismStates.TRUSTING:
+      return 0.5;
+
+    case organismStates.FORAGING:
+      return 2;
+
+    case organismStates.FEEDING:
+      return 1.5;
+
+    case organismStates.STRESSED:
+      return 6;
+
+    case organismStates.EXPLORING:
+      return 1;
+
+    default:
+      return 2;
+  }
 }
