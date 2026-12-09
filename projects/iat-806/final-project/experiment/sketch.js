@@ -44,65 +44,35 @@ async function setup() {
   pixelDensity(1);
   angleMode(DEGREES);
 
-  // /////// Initializing  BodyPix ////////
-  // bodySegmentation = await ml5.bodySegmentation("BodyPix", {
-  //   maskType: "background",
-  // });
-  // ////// initializing handPose ////////
-  // handPose = await ml5.handPose({
-  //   maxHands: 2,
-  // });
-
-  console.log("Loading BodyPix...");
-
+  /////// Initializing  BodyPix ////////
   bodySegmentation = await ml5.bodySegmentation("BodyPix", {
     maskType: "background",
   });
-
-  console.log("BodyPix loaded");
-
-  console.log("Loading HandPose...");
-
+  ////// initializing handPose ////////
   handPose = await ml5.handPose({
     maxHands: 2,
   });
-  console.log("HandPose loaded");
+
   //////////////////////////////////////
-  // // Chemical environment
-  // chemicalLayer = createGraphics(width, height);
-  // chemicalLayer.pixelDensity(1);
-  // chemicalLayer.background(0);
-  // chemicalLayer.noStroke();
+  // Chemical environment
+  chemicalLayer = createGraphics(width, height);
+  chemicalLayer.pixelDensity(1);
+  chemicalLayer.background(0);
+  chemicalLayer.noStroke();
 
-  // // Human presence and memory
-  // bodyMask = new Uint8Array(width * height);
-  // previousBodyMask = new Uint8Array(width * height);
-  // memoryLayer = new Float32Array(width * height);
-  // //// a food layer /////
-  // foodLayer = new Float32Array(width * height);
-  // ///structuram memory initialization ///// the same position (x,y), can have different chemical, visual memory and structural memroy values.
-  // structuralMemoryLayer = new Float32Array(width * height);
+  // Human presence and memory
+  bodyMask = new Uint8Array(width * height);
+  previousBodyMask = new Uint8Array(width * height);
+  memoryLayer = new Float32Array(width * height);
+  //// a food layer /////
+  foodLayer = new Float32Array(width * height);
+  ///structuram memory initialization ///// the same position (x,y), can have different chemical, visual memory and structural memroy values.
+  structuralMemoryLayer = new Float32Array(width * height);
 
-  // // initializing music
-  // initializeMusic();
-  // /// initializing visuals ///
-  // initializeVisuals();
-
-  // background(0);
-
-  // // Give birth to the organism
-  // for (let i = 0; i < num; i++) {
-  //   agents[i] = new Agent();
-  // }
-  // /// interface initializing //
-  // initializeInterface();
-  // Initializing music
+  // initializing music
   initializeMusic();
-  console.log("Music initialized");
-
-  // Initializing visuals
+  /// initializing visuals ///
   initializeVisuals();
-  console.log("Visuals initialized");
 
   background(0);
 
@@ -110,14 +80,8 @@ async function setup() {
   for (let i = 0; i < num; i++) {
     agents[i] = new Agent();
   }
-
-  console.log("Agents created:", agents.length);
-
-  // Initializing interface
+  /// interface initializing //
   initializeInterface();
-  console.log("Interface initialized");
-
-  console.log("Setup completed");
 }
 ////////////////////////////////////////////////////
 function startCamera() {
