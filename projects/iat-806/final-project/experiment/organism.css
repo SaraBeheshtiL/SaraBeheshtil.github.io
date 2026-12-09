@@ -1,0 +1,126 @@
+/* Page appearance */
+
+body.organism-page {
+  margin: 0;
+  background: #0b0e0a;
+  color: #e4dfc8;
+  font-family: Arial, sans-serif;
+}
+
+.organism-page .artwork,
+.organism-page .artwork * {
+  box-sizing: border-box;
+}
+
+.organism-page .artwork {
+  width: min(720px, 94vw);
+  margin: 40px auto;
+  text-align: center;
+}
+
+/* Project title */
+
+.organism-page .artwork-header {
+  margin-bottom: 25px;
+}
+
+.organism-page .eyebrow {
+  color: #8c9781;
+  font-size: 10px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+}
+
+.organism-page h1 {
+  font-family: Georgia, serif;
+  font-size: clamp(24px, 5vw, 36px);
+  font-weight: normal;
+  color: #e4dfc8;
+}
+
+/* Organism canvas */
+
+.organism-page #sketch-holder {
+  width: 100%;
+  background: black;
+  border: 1px solid #30382b;
+}
+
+.organism-page #sketch-holder canvas {
+  display: block;
+  max-width: 100%;
+  height: auto !important;
+  margin: auto;
+}
+
+/* Environmental state buttons */
+
+.organism-page .environment-controls {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.organism-page .environment-button {
+  padding: 18px 8px;
+  background: #11160f;
+  border: 1px solid #30382b;
+  color: #b9c1b0;
+  border-radius: 6px;
+  font-size: 15px;
+  cursor: pointer;
+  transition: all 0.4s ease;
+}
+
+.organism-page .environment-button span {
+  display: block;
+  font-size: 11px;
+  margin-top: 6px;
+  opacity: 0.6;
+}
+
+.organism-page .environment-button:hover {
+  border-color: #c5a334;
+}
+
+.organism-page .environment-button.active {
+  background: #222719;
+  border-color: #c5a334;
+  color: #e8c51b;
+}
+
+/* Interaction instructions */
+
+.organism-page #interaction-description {
+  color: #9ca593;
+  font-size: 13px;
+  line-height: 1.7;
+  min-height: 45px;
+  margin: 20px auto;
+}
+
+/* Audio controls */
+
+.organism-page .audio-controls {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 15px;
+  color: #8c9781;
+  font-size: 12px;
+}
+
+.organism-page #mute-button {
+  background: transparent;
+  color: #b9c1b0;
+  border: 1px solid #30382b;
+  padding: 8px 14px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.organism-page #volume-slider {
+  accent-color: #c5a334;
+  width: 100px;
+}

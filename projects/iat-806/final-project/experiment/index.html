@@ -3,6 +3,8 @@
   <head>
     <meta charset="utf-8" />
 
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
     <!-- p5.js library -->
     <script src="https://cdn.jsdelivr.net/npm/p5@2.0.3/lib/p5.js"></script>
 
@@ -10,15 +12,53 @@
     <script src="https://unpkg.com/ml5@1/dist/ml5.min.js"></script>
 
     <link rel="stylesheet" href="style.css" />
-    <title>Organism</title>
+    <link rel="stylesheet" href="organism.css" />
+
+    <title>The Computational Coexistence with A Physarum</title>
   </head>
 
-  <body>
-    <main>
-      <script src="memory.js"></script>
-      <script src="behavior.js"></script>
-      <script src="music.js"></script>
-      <script src="sketch.js"></script>
+  <body class="organism-page">
+    <main class="artwork">
+      <!-- Project title -->
+      <header class="artwork-header">
+        <p class="eyebrow">An interactive living system</p>
+
+        <h1>The Computational Coexistence with A Physarum</h1>
+      </header>
+
+      <!-- Organism canvas -->
+      <div id="sketch-holder"></div>
+
+      <!-- Environmental states -->
+      <div class="environment-controls">
+        <button id="independent-button" class="environment-button active">
+          Autonomy
+          <span>Observe</span>
+        </button>
+
+        <button id="human-button" class="environment-button">
+          Coexistence
+          <span>Encounter</span>
+        </button>
+
+        <button id="food-button" class="environment-button">
+          Care
+          <span>Nourish</span>
+        </button>
+      </div>
+
+      <!-- Interaction instructions -->
+      <p id="interaction-description">
+        Observe the organism as it grows independently.
+      </p>
     </main>
+
+    <!-- Project JavaScript files -->
+    <script src="memory.js"></script>
+    <script src="behavior.js"></script>
+    <script src="music.js"></script>
+    <script src="visual.js"></script>
+    <script src="interface.js"></script>
+    <script src="sketch.js"></script>
   </body>
 </html>

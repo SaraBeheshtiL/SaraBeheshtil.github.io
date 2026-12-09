@@ -39,36 +39,70 @@ let environmentState = environmentStates.INDEPENDENT;
 
 ////////////////////////////////Set up Canvas and initialize the BodyPix/////////////////////////
 async function setup() {
-  createCanvas(640, 480);
+  let canvas = createCanvas(640, 480);
+  canvas.parent("sketch-holder");
   pixelDensity(1);
   angleMode(DEGREES);
 
-  /////// Initializing  BodyPix ////////
+  // /////// Initializing  BodyPix ////////
+  // bodySegmentation = await ml5.bodySegmentation("BodyPix", {
+  //   maskType: "background",
+  // });
+  // ////// initializing handPose ////////
+  // handPose = await ml5.handPose({
+  //   maxHands: 2,
+  // });
+
+  console.log("Loading BodyPix...");
+
   bodySegmentation = await ml5.bodySegmentation("BodyPix", {
     maskType: "background",
   });
-  ////// initializing handPose ////////
+
+  console.log("BodyPix loaded");
+
+  console.log("Loading HandPose...");
+
   handPose = await ml5.handPose({
     maxHands: 2,
   });
+  console.log("HandPose loaded");
+  //////////////////////////////////////
+  // // Chemical environment
+  // chemicalLayer = createGraphics(width, height);
+  // chemicalLayer.pixelDensity(1);
+  // chemicalLayer.background(0);
+  // chemicalLayer.noStroke();
 
-  // Chemical environment
-  chemicalLayer = createGraphics(width, height);
-  chemicalLayer.pixelDensity(1);
-  chemicalLayer.background(0);
-  chemicalLayer.noStroke();
+  // // Human presence and memory
+  // bodyMask = new Uint8Array(width * height);
+  // previousBodyMask = new Uint8Array(width * height);
+  // memoryLayer = new Float32Array(width * height);
+  // //// a food layer /////
+  // foodLayer = new Float32Array(width * height);
+  // ///structuram memory initialization ///// the same position (x,y), can have different chemical, visual memory and structural memroy values.
+  // structuralMemoryLayer = new Float32Array(width * height);
 
-  // Human presence and memory
-  bodyMask = new Uint8Array(width * height);
-  previousBodyMask = new Uint8Array(width * height);
-  memoryLayer = new Float32Array(width * height);
-  //// a food layer /////
-  foodLayer = new Float32Array(width * height);
-  ///structuram memory initialization ///// the same position (x,y), can have different chemical, visual memory and structural memroy values.
-  structuralMemoryLayer = new Float32Array(width * height);
+  // // initializing music
+  // initializeMusic();
+  // /// initializing visuals ///
+  // initializeVisuals();
 
-  // initializing music
+  // background(0);
+
+  // // Give birth to the organism
+  // for (let i = 0; i < num; i++) {
+  //   agents[i] = new Agent();
+  // }
+  // /// interface initializing //
+  // initializeInterface();
+  // Initializing music
   initializeMusic();
+  console.log("Music initialized");
+
+  // Initializing visuals
+  initializeVisuals();
+  console.log("Visuals initialized");
 
   background(0);
 
@@ -76,6 +110,14 @@ async function setup() {
   for (let i = 0; i < num; i++) {
     agents[i] = new Agent();
   }
+
+  console.log("Agents created:", agents.length);
+
+  // Initializing interface
+  initializeInterface();
+  console.log("Interface initialized");
+
+  console.log("Setup completed");
 }
 ////////////////////////////////////////////////////
 function startCamera() {
@@ -179,30 +221,24 @@ function stopCamera() {
 /////////////////////////////////////////////////////////////
 function renderOrganism() {
   loadPixels();
-
   let chemicalPixels = chemicalLayer.pixels;
-
   let humanEncounter = environmentState === environmentStates.HUMAN_ENCOUNTER;
-
+  let pulse = getVisualPulse();
   for (let i = 0; i < bodyMask.length; i++) {
     let index = i * 4;
-
     let chemical = chemicalPixels[index];
-
     if (humanEncounter && bodyMask[i] === 1) {
       chemical *= trust;
-
       chemicalPixels[index] = chemical;
       chemicalPixels[index + 1] = chemical;
       chemicalPixels[index + 2] = chemical;
     }
 
-    let intensity = chemical / 255;
+    let intensity = (chemical / 255) * visual.brightness * pulse;
     let memory = memoryLayer[i];
-
-    let r = 232 - 52 * memory;
-    let g = 197 - 142 * memory;
-    let b = 27 + 58 * memory;
+    let r = lerp(visual.r, 180, memory);
+    let g = lerp(visual.g, 55, memory);
+    let b = lerp(visual.b, 85, memory);
 
     pixels[index] = r * intensity;
     pixels[index + 1] = g * intensity;
@@ -231,24 +267,24 @@ function storeMemory() {
   }
 }
 ///////////////////////////// KeyPressed function for transition between different environmental states ////////////////////////
-function keyPressed() {
-  switch (
-    key /// Switch helps to transition between different environmental states based on the key pressed by the user
-  ) {
-    case "1":
-      changeEnvironmentState(environmentStates.INDEPENDENT);
-      break;
+// function keyPressed() {
+//   switch (
+//     key /// Switch helps to transition between different environmental states based on the key pressed by the user
+//   ) {
+//     case "1":
+//       changeEnvironmentState(environmentStates.INDEPENDENT);
+//       break;
 
-    case "2":
-      changeEnvironmentState(environmentStates.HUMAN_ENCOUNTER);
-      break;
+//     case "2":
+//       changeEnvironmentState(environmentStates.HUMAN_ENCOUNTER);
+//       break;
 
-    case "3":
-      changeEnvironmentState(environmentStates.NOURISHMENT);
-      break;
-  }
-  startMusic();
-}
+//     case "3":
+//       changeEnvironmentState(environmentStates.NOURISHMENT);
+//       break;
+//   }
+//   startMusic();
+// }
 ////////////////////////////
 function mousePressed() {
   startMusic();
@@ -264,6 +300,7 @@ function changeEnvironmentState(newState) {
   // Update the environmental state
   environmentState = newState;
   changeMusic(environmentState);
+  updateInterface();
   // Enter the new state
   if (needsCamera(environmentState)) {
     if (!cameraStarted) {
@@ -303,7 +340,8 @@ function draw() {
 
   chemicalLayer.loadPixels();
   let t2 = performance.now();
-
+  updateVisuals();
+  updatePulse();
   renderOrganism();
   let t3 = performance.now();
 
