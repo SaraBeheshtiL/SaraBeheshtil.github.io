@@ -246,10 +246,6 @@ function keyPressed() {
     case "3":
       changeEnvironmentState(environmentStates.NOURISHMENT);
       break;
-
-    case "4":
-      changeEnvironmentState(environmentStates.DISTURBANCE);
-      break;
   }
   startMusic();
 }
@@ -280,53 +276,6 @@ function changeEnvironmentState(newState) {
   }
 }
 ////////////////////////////////////////////////////////////
-// function draw() {
-//   if (!chemicalLayer || !memoryLayer) {
-//     return;
-//   }
-
-//   // Chemical evaporation
-//   chemicalLayer.background(0, 5);
-
-//   // Environmental state machine
-//   switch (environmentState) {
-//     case environmentStates.INDEPENDENT:
-//       break;
-
-//     case environmentStates.HUMAN_ENCOUNTER:
-//       if (personPresent) {
-//         storeMemory();
-//       }
-//       break;
-
-//     case environmentStates.NOURISHMENT:
-//       detectPinch();
-//       break;
-
-//     case environmentStates.DISTURBANCE:
-//       break;
-//   }
-
-//   chemicalLayer.loadPixels();
-//   renderOrganism();
-
-//   // Update agents
-//   for (let i = 0; i < agents.length; i++) {
-//     agents[i].update();
-//   }
-
-//   // Deposit chemical trails
-//   for (let i = 0; i < agents.length; i++) {
-//     agents[i].deposit();
-//   }
-
-//   // Display hands AFTER rendering the organism
-//   if (environmentState === environmentStates.NOURISHMENT) {
-//     displayHands();
-//   }
-
-//   displayFPS();
-// }
 function draw() {
   //updateOrganismState();
   if (!chemicalLayer || !memoryLayer) {
@@ -347,9 +296,6 @@ function draw() {
 
     case environmentStates.NOURISHMENT:
       detectPinch();
-      break;
-
-    case environmentStates.DISTURBANCE:
       break;
   }
   let t1 = performance.now();
