@@ -65,11 +65,11 @@ To change how it looks, open `style.css`. The colors are at the top:
 
 ```css
 :root {
-  --ink: #16161a;          /* main text color */
-  --muted: #6b6b76;        /* quieter text */
-  --accent: #2f4fd8;       /* links and highlights */
-  --paper: #fdfdfb;        /* page background */
-  --line: #e4e4e0;         /* borders */
+  --ink: #16161a; /* main text color */
+  --muted: #6b6b76; /* quieter text */
+  --accent: #2f4fd8; /* links and highlights */
+  --paper: #fdfdfb; /* page background */
+  --line: #e4e4e0; /* borders */
 }
 ```
 
@@ -141,11 +141,11 @@ https://your-username.github.io/projects/iat-806/lab-02/
 
 **One page lost its styling.** Its link to `style.css` points at the wrong place. `../` means go up one folder. You need one for every folder you're inside:
 
-| Page | Link |
-|---|---|
-| `index.html` | `style.css` |
-| `projects/index.html` | `../style.css` |
-| `projects/iat-806/index.html` | `../../style.css` |
+| Page                                 | Link                 |
+| ------------------------------------ | -------------------- |
+| `index.html`                         | `style.css`          |
+| `projects/index.html`                | `../style.css`       |
+| `projects/iat-806/index.html`        | `../../style.css`    |
 | `projects/iat-806/lab-01/index.html` | `../../../style.css` |
 
 **Works on your computer, broken on the live site.** Capitalization. Your computer treats `Sketch.js` and `sketch.js` as the same file. The server does not. Keep filenames lowercase and make your HTML match exactly.
