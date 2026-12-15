@@ -2,6 +2,7 @@
 /// The Organism has its own behavior in different states ///
 //// I'm using State Machine to give a pesonality to this alive organism, as though it is a real entity who experineces states and make decisions//////
 const organismStates = {
+  // organismStates is an object which can take these 7 behavorial states
   EXPLORING: 1,
   DEFENSIVE: 2,
   CAUTIOUS: 3,
@@ -11,10 +12,11 @@ const organismStates = {
   STRESSED: 7,
 };
 // a default state
-let organismState = organismStates.EXPLORING;
+let organismState = organismStates.EXPLORING; // this is the organsim current and default state
 
 //// instead of defining global variables I m defining a group of properties as an agent's behavior
 let behavior = {
+  // these are the properties of the agent in Exploring state.
   speed: 2,
   rotatingAngle: 45,
   sensorAngle: 30,
