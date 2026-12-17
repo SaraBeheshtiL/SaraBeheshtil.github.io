@@ -95,6 +95,7 @@ function updateOrganismReadout() {
     document.getElementById("organism-state-text").textContent = [
       "Organism: " + stateName,
       "Trust: " + trust.toFixed(2),
+      "Friendship: " + Math.round(friendshipProgress * 100) + "%",
       "Sensing food: " + agentsSensingFood,
       "Feeding contacts: " + totalFeedingAgents,
       "Current speed: " + behavior.speed.toFixed(2),
@@ -111,6 +112,15 @@ function updateOrganismReadout() {
       "Trust duration: " + getTrustDuration().toFixed(1) + "s",
       "Current encounter: " + encounterMemory.duration.toFixed(1) + "s",
     ].join("\n");
+  }
+
+  if (environmentState === environmentStates.HUMAN_ENCOUNTER) {
+    let description = document.getElementById("interaction-description");
+    description.textContent = isFriendshipActive()
+      ? "Friendship established. Move freely and watch the organism grow with you."
+      : trust >= 1
+        ? "The organism accepts you. Remain together a little longer."
+        : "Enter its environment. Remain still and allow it to become familiar with your presence.";
   }
 
   document.getElementById("fps-text").textContent =

@@ -1,5 +1,11 @@
 let agents = [];
-let num = 6000;
+let num = 10000; // Keep the original count; try 8000 if FPS is stable.
+const targetFPS = 30;
+const trailFade = 5;
+let organismImage;
+let diffusionBuffer;
+let lastPersonTime = -Infinity;
+let bodyMaskFresh = false;
 let chemicalLayer;
 const DEG_TO_RAD = Math.PI / 180;
 //////Body Pose variables in HUMAN-ENCOUNTER state
@@ -13,6 +19,13 @@ let movement = 0;
 let personPresent = false;
 let lastMaskTime = 0;
 let trustDuration = 8;
+
+// Trust and friendship are two different stages of the relationship.
+let friendshipDuration = 6; // additional seconds of stillness at full trust
+let friendshipProgress = 0;
+let friendshipEstablished = false;
+let friendshipInfluence = 0;
+const friendshipTransitionDuration = 3; // camera attraction fades in
 
 let memoryLayer;
 
@@ -43,6 +56,7 @@ async function setup() {
   canvas.parent("sketch-holder");
   pixelDensity(1);
   angleMode(DEGREES);
+  frameRate(targetFPS);
 
   /////// Initializing  BodyPix ////////
   bodySegmentation = await ml5.bodySegmentation("BodyPix", {
@@ -54,16 +68,17 @@ async function setup() {
   });
 
   //////////////////////////////////////
-  // Chemical environment
-  chemicalLayer = createGraphics(width, height);
-  chemicalLayer.pixelDensity(1);
-  chemicalLayer.background(0);
-  chemicalLayer.noStroke();
+  // initializing chemical environment
+  chemicalLayer = new Float32Array(width * height);
+  organismImage = drawingContext.createImageData(width, height);
+  diffusionBuffer = new Float32Array(width * height);
+  initializeFriendshipField();
 
   // Human presence and memory
   bodyMask = new Uint8Array(width * height);
   previousBodyMask = new Uint8Array(width * height);
   memoryLayer = new Float32Array(width * height);
+  positiveMemoryLayer = new Float32Array(width * height);
   //// a food layer /////
   foodLayer = new Float32Array(width * height);
   ///structuram memory initialization ///// the same position (x,y), can have different chemical, visual memory and structural memroy values.
@@ -153,6 +168,10 @@ function stopDetection() {
   }
 
   hands = [];
+  isPinching = false;
+  resetFriendship();
+  lastPersonTime = -Infinity;
+  bodyMaskFresh = false;
 
   bodyMask.fill(0);
   previousBodyMask.fill(0);
@@ -183,33 +202,103 @@ function stopCamera() {
   }
 }
 /////////////////////////////////////////////////////////////
+// Fade the numerical chemical field; no graphics readback is needed.
+function fadeChemicalTrails() {
+  let decay = 1 - trailFade / 255;
+  let suppressHuman =
+    environmentState === environmentStates.HUMAN_ENCOUNTER && trust < 1;
+
+  for (let i = 0; i < chemicalLayer.length; i++) {
+    let value = chemicalLayer[i] * decay;
+
+    if (suppressHuman && bodyMask[i] === 1) {
+      value *= trust;
+    }
+
+    chemicalLayer[i] = value < 0.03 ? 0 : value;
+  }
+}
+
+// Blend chemical into a numerical pixel.
+function blendChemicalPixel(x, y, opacity) {
+  if (opacity <= 0) return;
+  ////// Boundary behavior //////
+  if (agentFrame.friendship) {
+    // Prevent chemical trails from crossing
+    // the walls during Friendship.
+    if (x < 0 || x >= width || y < 0 || y >= height) {
+      return;
+    }
+  } else {
+    // Preserve the original behavior
+    // in all other states.
+    x = wrapCoordinate(x, width);
+    y = wrapCoordinate(y, height);
+  }
+
+  ////// Chemical deposition //////
+  let position = y * width + x;
+  if (bodyMask[position] === 1) {
+    opacity *= trust;
+  }
+
+  let structural = getStructuralDeposition(position);
+  // Previous experiences still influence growth
+  // during Friendship.
+
+  if (agentFrame.friendship && bodyMask[position] === 1) {
+    structural = 0.65 + 0.35 * structural;
+  }
+
+  opacity *= structural;
+  let value = chemicalLayer[position];
+  chemicalLayer[position] = value + (255 - value) * opacity;
+}
+function depositSmoothTrail(x, y, amount) {
+  let px = x - 0.5;
+  let py = y - 0.5;
+  let x0 = Math.floor(px);
+  let y0 = Math.floor(py);
+  let fx = px - x0;
+  let fy = py - y0;
+  let opacity = amount / 255;
+
+  blendChemicalPixel(x0, y0, opacity * (1 - fx) * (1 - fy));
+  blendChemicalPixel(x0 + 1, y0, opacity * fx * (1 - fy));
+  blendChemicalPixel(x0, y0 + 1, opacity * (1 - fx) * fy);
+  blendChemicalPixel(x0 + 1, y0 + 1, opacity * fx * fy);
+}
+
+// Render the chemical trails in a reusable image buffer.
 function renderOrganism() {
-  loadPixels();
-  let chemicalPixels = chemicalLayer.pixels;
-  let humanEncounter = environmentState === environmentStates.HUMAN_ENCOUNTER;
-  let pulse = getVisualPulse();
-  let brightness = (visual.brightness * pulse) / 255;
+  let pixels = organismImage.data;
+  let brightness = (visual.brightness * getVisualPulse()) / 255;
   let baseR = visual.r;
   let baseG = visual.g;
   let baseB = visual.b;
-  let differenceR = 180 - baseR;
-  let differenceG = 55 - baseG;
-  let differenceB = 85 - baseB;
-  for (let i = 0; i < bodyMask.length; i++) {
-    let index = i * 4;
-    let chemical = chemicalPixels[index];
-    if (humanEncounter && bodyMask[i] === 1) {
-      chemical *= trust;
-      chemicalPixels[index] = chemical;
-      chemicalPixels[index + 1] = chemical;
-      chemicalPixels[index + 2] = chemical;
-    }
+  let friendship = isFriendshipActive();
+  let memoryWeight = 1 - 0.68 * friendshipInfluence;
+  let differenceR = (180 - baseR) * memoryWeight;
+  let differenceG = (55 - baseG) * memoryWeight;
+  let differenceB = (85 - baseB) * memoryWeight;
 
+  for (let i = 0; i < chemicalLayer.length; i++) {
+    let index = i * 4;
+    let chemical = chemicalLayer[i];
+    // Lift faint golden threads without painting a solid silhouette.
+    if (friendship)
+      chemical *= 1 + 0.55 * friendshipInfluence * (1 - chemical / 255);
     let intensity = chemical * brightness;
     let memory = memoryLayer[i];
+
+    // A positive encounter leaves a subtle golden trace in the same region.
+    let positive = positiveMemoryLayer[i] * 0.5;
     let r = baseR + differenceR * memory;
     let g = baseG + differenceG * memory;
     let b = baseB + differenceB * memory;
+    r += (255 - r) * positive;
+    g += (234 - g) * positive;
+    b += (157 - b) * positive;
 
     pixels[index] = r * intensity;
     pixels[index + 1] = g * intensity;
@@ -217,20 +306,17 @@ function renderOrganism() {
     pixels[index + 3] = 255;
   }
 
-  if (humanEncounter) {
-    chemicalLayer.updatePixels();
-  }
-
-  updatePixels();
+  drawingContext.putImageData(organismImage, 0, 0);
 }
-///////////////////////////////////////////////////////////
+
 function storeMemory() {
   let dt = min(deltaTime / 1000, 0.1);
+  let increase = (1 - trust) * dt * 0.2;
+  if (increase <= 0) return;
+
   for (let i = 0; i < bodyMask.length; i++) {
     if (bodyMask[i] === 1) {
-      let experience = 1 - trust;
-      memoryLayer[i] += experience * dt * 0.2;
-      memoryLayer[i] = constrain(memoryLayer[i], 0, 1);
+      memoryLayer[i] = Math.min(1, memoryLayer[i] + increase);
     }
   }
 }
@@ -282,76 +368,87 @@ function changeEnvironmentState(newState) {
 }
 ////////////////////////////////////////////////////////////
 function draw() {
-  //updateOrganismState();
-  if (!chemicalLayer || !memoryLayer) {
-    return;
-  }
+  if (!chemicalLayer || !organismImage || !memoryLayer) return;
+
   let t0 = performance.now();
+  fadeChemicalTrails();
 
-  chemicalLayer.background(0, 5);
   switch (environmentState) {
-    case environmentStates.INDEPENDENT:
-      break;
-
     case environmentStates.HUMAN_ENCOUNTER:
-      if (personPresent) {
-        storeMemory();
-      }
+      if (personPresent) storeMemory();
       break;
-
     case environmentStates.NOURISHMENT:
       detectPinch();
       break;
   }
-  let t1 = performance.now();
-  updateMusic();
 
-  chemicalLayer.loadPixels();
-  let t2 = performance.now();
-  updateVisuals();
-  updatePulse();
-  renderOrganism();
-  let t3 = performance.now();
-
-  updateBehavior();
-  agentsSensingFood = 0;
-  for (let i = 0; i < agents.length; i++) {
-    agents[i].update();
-    if (agents[i].sensesFood) {
-      agentsSensingFood++;
-    }
+  // Friendship is gradually expressed through the camera attraction.
+  if (isFriendshipActive()) {
+    friendshipInfluence = Math.min(
+      1,
+      friendshipInfluence +
+        Math.min(deltaTime / 1000, 0.1) / friendshipTransitionDuration,
+    );
+    updateFriendshipField();
+  } else {
+    friendshipInfluence = 0;
   }
+
+  updateMusic();
+  let t1 = performance.now();
+
+  // Human states are determined before agents sense the field.
+  if (environmentState === environmentStates.HUMAN_ENCOUNTER && personPresent) {
+    updateOrganismState();
+  }
+  updateBehavior();
+  prepareAgentFrame();
+
+  agentsSensingFood = 0;
+  for (let agent of agents) {
+    agent.update();
+    if (agent.sensesFood) agentsSensingFood++;
+  }
+
   totalFeedingAgents = 0;
   if (foodSources.length > 0) {
     consumeFood();
     removeDepletedFood();
   }
-
   updateOrganismState();
-  let t4 = performance.now();
 
-  for (let i = 0; i < agents.length; i++) {
-    agents[i].deposit();
+  let t2 = performance.now();
+
+  for (let agent of agents) {
+    agent.deposit();
   }
-  let t5 = performance.now();
+  if (isFriendshipActive() && frameCount % 2 === 0) diffuseFriendshipTrails();
+  let t3 = performance.now();
+
+  updateVisuals();
+  updatePulse();
+  renderOrganism();
+
+  let t4 = performance.now();
   displayFood();
+  if (environmentState === environmentStates.HUMAN_ENCOUNTER) {
+    displayCameraPreview();
+  }
   if (environmentState === environmentStates.NOURISHMENT && debugHands) {
     displayHands();
   }
 
-  // Print performance measurements every 60 frames
-  if (frameCount % 60 === 0) {
+  updateOrganismReadout();
+
+  if (frameCount % 120 === 0) {
     console.table({
       environment: (t1 - t0).toFixed(2),
-      loadPixels: (t2 - t1).toFixed(2),
-      rendering: (t3 - t2).toFixed(2),
-      agentUpdate: (t4 - t3).toFixed(2),
-      agentDeposit: (t5 - t4).toFixed(2),
-      total: (t5 - t0).toFixed(2),
+      agentUpdate: (t2 - t1).toFixed(2),
+      agentDeposit: (t3 - t2).toFixed(2),
+      rendering: (t4 - t3).toFixed(2),
+      total: (t4 - t0).toFixed(2),
     });
   }
-  /// displaying the statistics and information under the organism
-  updateOrganismReadout();
 }
 
 ///////////////////////////////////
@@ -413,24 +510,24 @@ function gotResults(result) {
   if (activeDetection !== "body") {
     return;
   }
+  if (!result || !result.mask) return;
   previousBodyMask.set(bodyMask);
-  if (!result.mask) return;
 
   let mask = result.mask;
-
-  // Ensure the mask matches the canvas size
-  if (mask.width !== width || mask.height !== height) {
-    mask.resize(width, height);
-  }
   mask.loadPixels();
-  for (let i = 0; i < width * height; i++) {
-    let alpha = mask.pixels[i * 4 + 3];
-    if (alpha > 127) {
-      bodyMask[i] = 1;
-    } else {
-      bodyMask[i] = 0;
+  if (!mask.pixels || mask.pixels.length < mask.width * mask.height * 4) return;
+
+  // Read the original mask directly instead of resizing it every callback.
+  // Mirror it to match the camera attraction field and hand interaction.
+  for (let y = 0; y < height; y++) {
+    let sy = Math.min(mask.height - 1, Math.floor((y * mask.height) / height));
+    for (let x = 0; x < width; x++) {
+      let sx = mask.width - 1 - Math.floor((x * mask.width) / width);
+      let index = (sy * mask.width + sx) * 4;
+      bodyMask[y * width + x] = mask.pixels[index + 3] > 127 ? 1 : 0;
     }
   }
+  bodyMaskFresh = true;
   updateTrust();
 }
 //////////////////Call back function for handPose ///////
@@ -460,25 +557,46 @@ function updateTrust() {
     }
   }
   movement = changedPixels / max(1, combinedPixels);
-  personPresent = occupiedPixels > width * height * 0.005;
+  let detectedPerson = occupiedPixels > width * height * 0.005;
+  let now = millis();
+  if (detectedPerson) lastPersonTime = now;
+  // A short grace period avoids ending a friendship due to one missed mask.
+  personPresent =
+    detectedPerson || (friendshipEstablished && now - lastPersonTime < 700);
 
   // Time since the previous segmentation
-  let now = millis();
   let dt = lastMaskTime === 0 ? 0 : min((now - lastMaskTime) / 1000, 0.5);
   lastMaskTime = now;
   if (!personPresent) {
-    // Prepare for the next visitor
+    // A different visitor must build their own relationship.
     trust = 0;
+    resetFriendship();
+  } else if (friendshipEstablished) {
+    // After friendship, movement does not break trust.
+    trust = 1;
   } else if (movement < 0.04) {
-    // The human is standing relatively still
-    trust += dt / getTrustDuration();
+    if (trust >= 1) {
+      // Trust is already complete. Start the separate friendship interval.
+      friendshipProgress = Math.min(
+        1,
+        friendshipProgress + dt / friendshipDuration,
+      );
+      if (friendshipProgress >= 1 - 0.000001) {
+        friendshipProgress = 1;
+        friendshipEstablished = true;
+      }
+    } else {
+      trust += dt / getTrustDuration();
+    }
   } else {
-    // Movement makes the organism defensive again
+    // Movement during the trusting phase interrupts friendship-building.
     trust -= dt * 0.8;
+    friendshipProgress = 0;
   }
   trust = constrain(trust, 0, 1);
   updateEncounterMemory(dt); //the memory system receives updated movement and trust information from the body segmentation model.
   storeStructuralMemory(dt); //structural memory updates whenever new body segmentation information becomes available.
+  if (detectedPerson) storePositiveMemory(dt);
 }
 //////////////////////////////////////////
 ////////////////////////////////////////////////
@@ -583,4 +701,279 @@ function removeDepletedFood() {
   if (foodSources.length !== previousLength) {
     updateFoodLayer();
   }
+}
+
+////////////////////////////////////////////////////////
+// FRIENDSHIP: CAMERA AS A CHEMICAL ATTRACTION FIELD
+////////////////////////////////////////////////////////
+
+// These parameters can be adjusted without changing the Agent class.
+const friendshipSettings = {
+  sampleInterval: 80, // camera updates at most 12.5 times/sec
+  sampleSize: 4, // 640 x 480 -> 160 x 120
+  bodyAttraction: 110,
+  lightAttraction: 75,
+  edgeAttraction: 100,
+  movementAttraction: 60,
+  fieldSmoothing: 0.55,
+  diffusion: 0.12, // slight spreading of the golden network
+};
+
+let friendshipCanvas;
+let friendshipContext;
+let friendshipCols;
+let friendshipRows;
+let friendshipField;
+let previousLuminance;
+let cameraLuminance;
+let friendshipFieldReady = false;
+let lastFriendshipSample = -Infinity;
+
+function isFriendshipActive() {
+  return (
+    environmentState === environmentStates.HUMAN_ENCOUNTER &&
+    personPresent &&
+    friendshipEstablished
+  );
+}
+
+function resetFriendship() {
+  friendshipProgress = 0;
+  friendshipEstablished = false;
+  friendshipInfluence = 0;
+  clearFriendshipField();
+}
+
+function initializeFriendshipField() {
+  friendshipCols = Math.ceil(width / friendshipSettings.sampleSize);
+  friendshipRows = Math.ceil(height / friendshipSettings.sampleSize);
+  let size = friendshipCols * friendshipRows;
+
+  friendshipField = new Float32Array(size);
+  cameraLuminance = new Float32Array(size);
+  previousLuminance = new Float32Array(size);
+
+  // Small hidden canvas; we never draw the camera on the artwork.
+  friendshipCanvas = document.createElement("canvas");
+  friendshipCanvas.width = friendshipCols;
+  friendshipCanvas.height = friendshipRows;
+  friendshipContext = friendshipCanvas.getContext("2d", {
+    willReadFrequently: true,
+  });
+}
+
+function clearFriendshipField() {
+  if (friendshipField) friendshipField.fill(0);
+  friendshipFieldReady = false;
+  lastFriendshipSample = -Infinity;
+}
+
+function updateFriendshipField() {
+  let now = performance.now();
+  if (now - lastFriendshipSample < friendshipSettings.sampleInterval) return;
+  lastFriendshipSample = now;
+  if (!friendshipContext || !bodyMaskFresh) return;
+
+  let cameraValid = video && video.elt && video.elt.readyState >= 2;
+  let data = null;
+
+  if (cameraValid) {
+    // Mirror the image to match the segmentation coordinates.
+    try {
+      friendshipContext.setTransform(-1, 0, 0, 1, friendshipCols, 0);
+      friendshipContext.drawImage(
+        video.elt,
+        0,
+        0,
+        friendshipCols,
+        friendshipRows,
+      );
+      friendshipContext.setTransform(1, 0, 0, 1, 0, 0);
+      data = friendshipContext.getImageData(
+        0,
+        0,
+        friendshipCols,
+        friendshipRows,
+      ).data;
+    } catch (error) {
+      // Use the body mask alone until a camera frame can be sampled.
+      cameraValid = false;
+    }
+  }
+
+  let n = friendshipField.length;
+  for (let i = 0; i < n; i++) {
+    let p = i * 4;
+    cameraLuminance[i] = data
+      ? (data[p] * 0.2126 + data[p + 1] * 0.7152 + data[p + 2] * 0.0722) / 255
+      : 0.5;
+  }
+
+  let settings = friendshipSettings;
+  let scale = settings.sampleSize;
+
+  for (let y = 0; y < friendshipRows; y++) {
+    let y0 = Math.max(0, y - 1);
+    let y1 = Math.min(friendshipRows - 1, y + 1);
+    for (let x = 0; x < friendshipCols; x++) {
+      let p = y * friendshipCols + x;
+      let sx = Math.min(width - 1, x * scale + Math.floor(scale / 2));
+      let sy = Math.min(height - 1, y * scale + Math.floor(scale / 2));
+      let body = bodyMask[sy * width + sx];
+
+      let left = cameraLuminance[y * friendshipCols + Math.max(0, x - 1)];
+      let right =
+        cameraLuminance[
+          y * friendshipCols + Math.min(friendshipCols - 1, x + 1)
+        ];
+      let top = cameraLuminance[y0 * friendshipCols + x];
+      let bottom = cameraLuminance[y1 * friendshipCols + x];
+      let edge = Math.min(
+        1,
+        (Math.abs(right - left) + Math.abs(bottom - top)) * 2,
+      );
+      let motion =
+        friendshipFieldReady && cameraValid
+          ? Math.min(1, Math.abs(cameraLuminance[p] - previousLuminance[p]) * 3)
+          : 0;
+
+      // Inside the silhouette the camera signal is strongest.
+      // Outside, a small lighting influence retains the surrounding network.
+      // No video pixels are directly rendered.
+      let facialDetail =
+        settings.lightAttraction * cameraLuminance[p] +
+        settings.edgeAttraction * edge +
+        settings.movementAttraction * motion;
+
+      let target = body
+        ? settings.bodyAttraction + facialDetail
+        : facialDetail * 0.12;
+
+      friendshipField[p] = friendshipFieldReady
+        ? friendshipField[p] +
+          (target - friendshipField[p]) * settings.fieldSmoothing
+        : target;
+    }
+  }
+
+  previousLuminance.set(cameraLuminance);
+  friendshipFieldReady = true;
+}
+
+// Called by the three existing sensors; no camera readback occurs here.
+function getFriendshipSignal(x, y) {
+  if (!friendshipFieldReady) {
+    return bodyMask[y * width + x] * friendshipSettings.bodyAttraction;
+  }
+
+  // Bilinear sampling keeps movement smooth between camera cells.
+  let fx = x / friendshipSettings.sampleSize;
+  let fy = y / friendshipSettings.sampleSize;
+  let x0 = Math.floor(fx);
+  let y0 = Math.floor(fy);
+  let x1 = Math.min(friendshipCols - 1, x0 + 1);
+  let y1 = Math.min(friendshipRows - 1, y0 + 1);
+  let tx = fx - x0;
+  let ty = fy - y0;
+
+  let a = friendshipField[y0 * friendshipCols + x0];
+  let b = friendshipField[y0 * friendshipCols + x1];
+  let c = friendshipField[y1 * friendshipCols + x0];
+  let d = friendshipField[y1 * friendshipCols + x1];
+
+  return (a + (b - a) * tx) * (1 - ty) + (c + (d - c) * tx) * ty;
+}
+
+// A small, separable-like local average widens delicate filaments.
+// Reuse the buffer; no new image or array is allocated per frame.
+////////////////////////////////////////////////////////
+// FRIENDSHIP CHEMICAL DIFFUSION
+////////////////////////////////////////////////////////
+
+function diffuseFriendshipTrails() {
+  let strength = friendshipSettings.diffusion;
+
+  if (strength <= 0) return;
+
+  if (!diffusionBuffer) return;
+
+  let w = width;
+
+  let h = height;
+
+  for (let y = 0; y < h; y++) {
+    let row = y * w;
+
+    // Prevent vertical diffusion across walls.
+
+    let above = Math.max(0, y - 1) * w;
+
+    let below = Math.min(h - 1, y + 1) * w;
+
+    for (let x = 0; x < w; x++) {
+      let i = row + x;
+
+      // Prevent horizontal diffusion across walls.
+
+      let left = row + Math.max(0, x - 1);
+
+      let right = row + Math.min(w - 1, x + 1);
+
+      // Calculate the average chemical concentration
+      // of neighboring pixels.
+
+      let average =
+        (chemicalLayer[left] +
+          chemicalLayer[right] +
+          chemicalLayer[above + x] +
+          chemicalLayer[below + x]) *
+        0.25;
+
+      // Gradually diffuse the chemical trails.
+
+      diffusionBuffer[i] =
+        chemicalLayer[i] + (average - chemicalLayer[i]) * strength;
+    }
+  }
+
+  // Reuse the numerical arrays.
+
+  let temp = chemicalLayer;
+
+  chemicalLayer = diffusionBuffer;
+
+  diffusionBuffer = temp;
+}
+
+////// Adding a webcan for creating video
+function displayCameraPreview() {
+  if (!cameraReady || !video) return;
+
+  let previewWidth = 160;
+  let previewHeight = 120;
+  let margin = 10;
+
+  let x = width - previewWidth - margin;
+  let y = height - previewHeight - margin;
+
+  push();
+
+  // Mirror the webcam to match the human silhouette.
+  translate(x + previewWidth, y);
+  scale(-1, 1);
+
+  image(video, 0, 0, previewWidth, previewHeight);
+
+  pop();
+
+  // A subtle golden border around the webcam.
+  push();
+
+  noFill();
+  stroke(232, 197, 27, 150);
+  strokeWeight(1);
+
+  rect(x, y, previewWidth, previewHeight);
+
+  pop();
 }

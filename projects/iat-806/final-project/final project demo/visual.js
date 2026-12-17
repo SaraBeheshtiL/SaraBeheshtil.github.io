@@ -49,6 +49,15 @@ function initializeVisuals() {
       pulseSpeed: 0.7,
     },
 
+    [organismStates.FRIENDSHIP]: {
+      r: 255,
+      g: 234,
+      b: 157,
+      brightness: 1.28,
+      pulseStrength: 0.04,
+      pulseSpeed: 0.65,
+    },
+
     [organismStates.FORAGING]: {
       r: 196,
       g: 215,

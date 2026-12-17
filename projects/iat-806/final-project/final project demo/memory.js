@@ -1,6 +1,5 @@
 //// this is the conceptual part of the project ////
 ////// Organism's memory //////
-
 ///// The long term memory properties ///////
 let inheritedMemory = {
   trauma: 0, /// accumulated negative experiences (0 to 1)
@@ -20,6 +19,18 @@ let encounterMemory = {
 
 //// I am adding structurammemorylayer so that the shape and growth of the organism can change after encounters and recovery from them ///// like a real organism
 let structuralMemoryLayer;
+// Positive spatial memory is separate from the visual scars.
+let positiveMemoryLayer;
+
+function storePositiveMemory(dt) {
+  if (!isFriendshipActive()) return;
+  let increase = dt * 0.12;
+  for (let i = 0; i < bodyMask.length; i++) {
+    if (bodyMask[i] === 1) {
+      positiveMemoryLayer[i] = Math.min(1, positiveMemoryLayer[i] + increase);
+    }
+  }
+}
 let structuralMemorySettings = {
   learningRate: 0.15,
   healingRate: 0.05,
@@ -91,7 +102,10 @@ function beginEncounter() {
 //When the visitor remains still, it accumulates a positive experience proportional to its current trust.
 function recordEncounter(dt) {
   encounterMemory.duration += dt;
-  if (movement >= 0.04) {
+  if (isFriendshipActive()) {
+    // Movement is no longer interpreted as threatening after trust is earned.
+    encounterMemory.positiveExperience += trust * dt;
+  } else if (movement >= 0.04) {
     encounterMemory.negativeExperience += movement * dt;
   } else {
     encounterMemory.positiveExperience += trust * dt;
@@ -173,19 +187,25 @@ function storeStructuralMemory(dt) {
   }
   let negativeExperience = 0;
   let positiveExperience = 0;
-  if (movement >= 0.04) {
+  if (isFriendshipActive()) {
+    positiveExperience = trust;
+  } else if (movement >= 0.04) {
     negativeExperience = movement * (1 - trust);
   } else {
     positiveExperience = trust;
   }
+  // The same learning and healing rates apply to every occupied pixel.
+  let increase =
+    negativeExperience * structuralMemorySettings.learningRate * dt;
+  let decrease = positiveExperience * structuralMemorySettings.healingRate * dt;
+  if (increase === 0 && decrease === 0) return;
   for (let i = 0; i < bodyMask.length; i++) {
     if (bodyMask[i] === 1) {
       //structural memory increases during disruptive movement and decreases during safe, trusting interactions.
-      structuralMemoryLayer[i] +=
-        negativeExperience * structuralMemorySettings.learningRate * dt;
-      structuralMemoryLayer[i] -=
-        positiveExperience * structuralMemorySettings.healingRate * dt;
-      structuralMemoryLayer[i] = constrain(structuralMemoryLayer[i], 0, 1);
+      structuralMemoryLayer[i] = Math.max(
+        0,
+        Math.min(1, structuralMemoryLayer[i] + increase - decrease),
+      );
     }
   }
 }

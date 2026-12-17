@@ -41,18 +41,23 @@ body.organism-page {
 /* Organism canvas */
 
 .organism-page #sketch-holder {
-  width: 100%;
+  width: 640px;
+  max-width: 100%;
+  aspect-ratio: 4 / 3;
+
+  margin: 0 auto;
+  padding: 0;
+
   background: black;
-  border: 1px solid #30382b;
+  outline: 1px solid #30382b;
 }
 
 .organism-page #sketch-holder canvas {
   display: block;
-  max-width: 100%;
+  width: 100% !important;
   height: auto !important;
-  margin: auto;
+  margin: 0;
 }
-
 /* Environmental state buttons */
 
 .organism-page .environment-controls {

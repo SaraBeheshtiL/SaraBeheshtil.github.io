@@ -2,7 +2,7 @@
 /// The Organism has its own behavior in different states ///
 //// I'm using State Machine to give a pesonality to this alive organism, as though it is a real entity who experineces states and make decisions//////
 const organismStates = {
-  // organismStates is an object which can take these 7 behavorial states
+  // organismStates is an object which can take these 8 behavorial states
   EXPLORING: 1,
   DEFENSIVE: 2,
   CAUTIOUS: 3,
@@ -10,6 +10,7 @@ const organismStates = {
   FORAGING: 5,
   FEEDING: 6,
   STRESSED: 7,
+  FRIENDSHIP: 8,
 };
 // a default state
 let organismState = organismStates.EXPLORING; // this is the organsim current and default state
@@ -59,11 +60,21 @@ const behavioralProfiles = {
   },
 
   [organismStates.TRUSTING]: {
-    speed: 1.5,
+    speed: 0.5,
     rotatingAngle: 30,
     sensorAngle: 25,
     sensorMag: 10,
     humanSensitivity: 100,
+    foodSensitivity: 1,
+    depositAmount: 255,
+  },
+
+  [organismStates.FRIENDSHIP]: {
+    speed: 0.8,
+    rotatingAngle: 38,
+    sensorAngle: 38,
+    sensorMag: 12,
+    humanSensitivity: 0,
     foodSensitivity: 1,
     depositAmount: 255,
   },
@@ -143,7 +154,9 @@ function updateOrganismState() {
   ///// human encounter state ////////
   /// Defenisve state
   if (environmentState === environmentStates.HUMAN_ENCOUNTER && personPresent) {
-    if (trust < 0.3) {
+    if (isFriendshipActive()) {
+      changeOrganismState(organismStates.FRIENDSHIP);
+    } else if (trust < 0.3) {
       changeOrganismState(organismStates.DEFENSIVE);
     } else if (trust < 0.7) {
       /// Cautious State
@@ -195,6 +208,9 @@ function getAdaptationRate() {
 
     case organismStates.TRUSTING:
       return 0.5 * getRecoveryMultiplier();
+
+    case organismStates.FRIENDSHIP:
+      return 2;
 
     case organismStates.FORAGING:
       return 2;
