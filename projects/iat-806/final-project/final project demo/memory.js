@@ -33,7 +33,7 @@ function displayMemory() {
   push();
   noStroke();
   fill(255);
-  textSize(14);
+  textSize(10);
   let x = width - 230;
   let y = 25;
   text("Encounters: " + inheritedMemory.encounters, x, y);

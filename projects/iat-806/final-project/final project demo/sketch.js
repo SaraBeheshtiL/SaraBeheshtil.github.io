@@ -37,7 +37,7 @@ const environmentStates = {
 };
 let environmentState = environmentStates.INDEPENDENT;
 
-////////////////////////////////Set up Canvas and initialize the BodyPix/////////////////////////
+////////////////////////////////Set up Canvas and initialization of Bodypix, handpose, music and visuals/////////////////////////
 async function setup() {
   let canvas = createCanvas(640, 480);
   canvas.parent("sketch-holder");
@@ -350,14 +350,8 @@ function draw() {
       total: (t5 - t0).toFixed(2),
     });
   }
-
-  displayFPS();
-  if (debugOrganism) {
-    displayOrganismState();
-  }
-  if (debugMemory) {
-    displayMemory();
-  }
+  /// displaying the statistics and information under the organism
+  updateOrganismReadout();
 }
 
 ///////////////////////////////////

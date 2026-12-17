@@ -1,4 +1,5 @@
 ////////// class Agent //////////////////////////
+////// the simulation and the patterns are created by 6000 of these agents which are autonomous
 class Agent {
   constructor() {
     let anglee = random(360);

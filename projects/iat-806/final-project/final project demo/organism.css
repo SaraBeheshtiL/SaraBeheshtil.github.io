@@ -169,3 +169,41 @@ body.organism-page {
   max-height: 100vh;
   object-fit: contain;
 }
+
+/* Live organism and memory information below the canvas */
+.organism-page .organism-readout {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: 10px;
+  text-align: left;
+  margin-top: 12px;
+}
+
+.organism-page .readout-holder {
+  padding: 16px 18px;
+  border: 1px solid #30382b;
+  background: #11160f;
+  border-radius: 6px;
+}
+
+.organism-page .readout-holder h2 {
+  margin: 0 0 8px;
+  color: #e8c51b;
+  font-size: 14px;
+  font-weight: normal;
+}
+
+.organism-page .readout-holder p {
+  margin: 0;
+  color: #b9c1b0;
+  font-size: 13px;
+  line-height: 1.8;
+  white-space: pre-line;
+  font-variant-numeric: tabular-nums;
+}
+
+.organism-page #fps-text {
+  color: #9ca593;
+  font-size: 12px;
+  margin: 12px 0 0;
+}

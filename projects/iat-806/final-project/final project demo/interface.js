@@ -71,3 +71,48 @@ function toggleFullscreen() {
     document.exitFullscreen().catch(console.error);
   }
 }
+
+////////////////////////////////////////////////
+// Update the text holders instead of drawing text on the canvas.
+let lastReadoutUpdate = -Infinity;
+
+function updateOrganismReadout() {
+  // Refresh at most five times per second, rather than every frame.
+  let now = performance.now();
+  if (now - lastReadoutUpdate < 200) {
+    return;
+  }
+  lastReadoutUpdate = now;
+
+  let stateName = Object.keys(organismStates).find(
+    (key) => organismStates[key] === organismState,
+  );
+
+  document.getElementById("organism-state-holder").hidden = !debugOrganism;
+  document.getElementById("memory-holder").hidden = !debugMemory;
+
+  if (debugOrganism) {
+    document.getElementById("organism-state-text").textContent = [
+      "Organism: " + stateName,
+      "Trust: " + trust.toFixed(2),
+      "Sensing food: " + agentsSensingFood,
+      "Feeding contacts: " + totalFeedingAgents,
+      "Current speed: " + behavior.speed.toFixed(2),
+      "Target speed: " + targetBehavior.speed.toFixed(2),
+      "Adaptation rate: " + getAdaptationRate(),
+    ].join("\n");
+  }
+
+  if (debugMemory) {
+    document.getElementById("memory-text").textContent = [
+      "Encounters: " + inheritedMemory.encounters,
+      "Trauma: " + inheritedMemory.trauma.toFixed(2),
+      "Positive memory: " + inheritedMemory.positiveExperience.toFixed(2),
+      "Trust duration: " + getTrustDuration().toFixed(1) + "s",
+      "Current encounter: " + encounterMemory.duration.toFixed(1) + "s",
+    ].join("\n");
+  }
+
+  document.getElementById("fps-text").textContent =
+    "FPS: " + floor(frameRate());
+}
