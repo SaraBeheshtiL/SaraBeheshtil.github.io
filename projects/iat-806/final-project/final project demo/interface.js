@@ -17,10 +17,10 @@ function initializeInterface() {
     changeEnvironmentState(environmentStates.NOURISHMENT);
     startMusic();
   });
-  document
-    .getElementById("fullscreen-button")
-    .addEventListener("click", toggleFullscreen);
-  updateInterface();
+  // document
+  //   .getElementById("fullscreen-button")
+  //   .addEventListener("click", toggleFullscreen);
+  // updateInterface();
 }
 ////////////////////////////////////////////////
 function updateInterface() {
@@ -62,15 +62,15 @@ function updateInterface() {
   }
 }
 //////
-function toggleFullscreen() {
-  let container = document.getElementById("sketch-holder");
+// function toggleFullscreen() {
+//   let container = document.getElementById("sketch-holder");
 
-  if (!document.fullscreenElement) {
-    container.requestFullscreen().catch(console.error);
-  } else {
-    document.exitFullscreen().catch(console.error);
-  }
-}
+//   if (!document.fullscreenElement) {
+//     container.requestFullscreen().catch(console.error);
+//   } else {
+//     document.exitFullscreen().catch(console.error);
+//   }
+// }
 
 ////////////////////////////////////////////////
 // Update the text holders instead of drawing text on the canvas.
